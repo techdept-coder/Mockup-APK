@@ -1,6 +1,6 @@
-import { formatSpan, formatWeekLabel } from '../../lib/dates';
+import { formatDayLabel, formatSpan, formatWeekLabel } from '../../lib/dates';
 import { formatKpiValue } from '../../lib/format';
-import type { Dashboard, Granularity, KpiKey, PulseKpi, QuestWeek } from '../../lib/types';
+import type { Dashboard, KpiKey, PulseKpi, QuestWeek } from '../../lib/types';
 import { ORDER, gainOf, isBehind, lineFor, urgencyOf, type AttentionBrief, type AttentionItem, type AttentionPoint } from '../../mock/attention';
 import type { CauseMover } from '../../mock/causes';
 import { MOVES } from '../../mock/quests';
@@ -8,7 +8,15 @@ import type { StellaKpiRead } from '../../mock/stella';
 import { firstNameOf } from '../../mock/stylists';
 import type { KpiDetail } from './kpis';
 
-const AGAINST: Record<Granularity, string> = { WEEK: 'vs. the week before', FOUR_WEEKS: 'vs. the 4 weeks before', TWELVE_WEEKS: 'vs. the 12 weeks before' };
+/** What "Needs attention" needs from one number, whether the API or the phone worked it out. */
+export type AttentionDetail = Pick<KpiDetail, 'trend' | 'byStylist' | 'higherIsBetter' | 'unit' | 'currency' | 'insight'>;
+
+/** How the bars are cut and what the change is measured against: "vs. the week before". */
+export interface AttentionView {
+  against: string;
+  each: AttentionBrief['each'];
+  oneDay: boolean;
+}
 
 type Stylist = KpiDetail['byStylist'][number];
 
@@ -19,7 +27,7 @@ function shortfallOf(row: Stylist, higherIsBetter: boolean): number | null {
 }
 
 /** The stylists furthest behind their goal, or for good news, the one doing best. */
-function moversOf(detail: KpiDetail, working: boolean): CauseMover[] {
+function moversOf(detail: AttentionDetail, working: boolean): CauseMover[] {
   const measured = detail.byStylist.filter((row) => row.value !== null);
   const rows = working
     ? [...measured].sort((a, b) => (detail.higherIsBetter ? b.value! - a.value! : a.value! - b.value!)).slice(0, 1)
@@ -37,8 +45,9 @@ function moversOf(detail: KpiDetail, working: boolean): CauseMover[] {
   }));
 }
 
-function barsOf(detail: KpiDetail): AttentionPoint[] {
-  return detail.trend.map(({ start, end, value }) => ({ start, end, label: formatWeekLabel(start), name: formatSpan(start, end), value, amounts: null }));
+function barsOf(detail: AttentionDetail, each: AttentionBrief['each']): AttentionPoint[] {
+  const label = each === 'day' ? formatDayLabel : formatWeekLabel;
+  return detail.trend.map(({ start, end, value }) => ({ start, end, label: label(start), name: formatSpan(start, end), value, amounts: null }));
 }
 
 /** The week's open quest for this number, which is the step the API already suggests. */
@@ -48,7 +57,7 @@ function questFor(key: KpiKey, quests: QuestWeek | null) {
 
 const sentence = (text: string) => (/[.!?]$/.test(text.trim()) ? text.trim() : `${text.trim()}.`);
 
-function readOf(kpi: PulseKpi, detail: KpiDetail, line: ReturnType<typeof lineFor>, movers: CauseMover[], quests: QuestWeek | null): StellaKpiRead {
+function readOf(kpi: PulseKpi, detail: AttentionDetail, line: ReturnType<typeof lineFor>, movers: CauseMover[], quests: QuestWeek | null): StellaKpiRead {
   const quest = questFor(kpi.key, quests);
   const nextStep = quest ? [sentence(quest.title), quest.detail ? sentence(quest.detail) : ''].filter(Boolean).join(' ') : sentence(MOVES[kpi.key]);
   const headline = `${kpi.label} is ${line.value}, ${line.change}${line.against ? ` ${line.against}` : ''}.`;
@@ -57,17 +66,17 @@ function readOf(kpi: PulseKpi, detail: KpiDetail, line: ReturnType<typeof lineFo
 }
 
 /**
- * "Needs attention" from the API: the numbers it lists as furthest behind goal, each with its last eight periods and
- * the stylists behind it. Null until every number it shows has loaded.
+ * "Needs attention" from the live numbers: the ones furthest behind goal, each with its bars and the stylists behind
+ * it. Null until every number it shows has loaded.
  */
 export function liveAttention(
   dashboard: Dashboard,
-  granularity: Granularity,
-  detailFor: (key: KpiKey) => KpiDetail | null,
+  view: AttentionView,
+  detailFor: (key: KpiKey) => AttentionDetail | null,
   quests: QuestWeek | null,
 ): AttentionBrief | null {
   const revenue = dashboard.kpis.find((kpi) => kpi.key === 'REVENUE');
-  const brief: AttentionBrief = { currency: dashboard.currency, period: dashboard.period, each: 'week', tooFew: !revenue || revenue.value === null, needs: [], working: null, rest: [] };
+  const brief: AttentionBrief = { currency: dashboard.currency, period: dashboard.period, each: view.each, tooFew: !revenue || revenue.value === null, needs: [], working: null, rest: [] };
   if (brief.tooFew) return brief;
 
   const kpiOf = (key: KpiKey) => dashboard.kpis.find((kpi) => kpi.key === key && kpi.value !== null);
@@ -80,12 +89,11 @@ export function liveAttention(
   const improved = others.filter((kpi) => gainOf(kpi) !== null).sort((a, b) => gainOf(b)! - gainOf(a)!)[0];
   const working = improved ?? others.find((kpi) => kpi.status === 'ON_TRACK');
 
-  const against = AGAINST[granularity];
-  const lineOf = (kpi: PulseKpi) => lineFor(kpi, dashboard.currency, against, null);
+  const lineOf = (kpi: PulseKpi) => lineFor(kpi, dashboard.currency, view.against, null);
   const details = [...needs, ...(working ? [working] : [])].map((kpi) => detailFor(kpi.key));
   if (details.some((detail) => !detail)) return null;
 
-  const itemFor = (kpi: PulseKpi, detail: KpiDetail): AttentionItem => {
+  const itemFor = (kpi: PulseKpi, detail: AttentionDetail): AttentionItem => {
     const isWorking = kpi === working;
     const line = lineOf(kpi);
     const movers = moversOf(detail, isWorking);
@@ -93,8 +101,8 @@ export function liveAttention(
     const cause = lead ? (isWorking ? `Led by ${firstNameOf(lead.label)}` : `Review with ${firstNameOf(lead.label)}`) : 'Ask Stella what’s behind it';
     return {
       ...line,
-      trend: barsOf(detail),
-      oneDay: false,
+      trend: barsOf(detail, view.each),
+      oneDay: view.oneDay,
       cause,
       causeAmounts: lead ? lead.now : null,
       short: isWorking && isBehind(kpi),

@@ -12,8 +12,14 @@ const SAMPLE_RANGE_OPTIONS: ReadonlyArray<{ value: DateRangeKey; label: string }
   { value: 'CUSTOM', label: 'Custom' },
 ];
 
-/** The live API measures only the last whole week, four weeks or twelve weeks, so those are the only choices. */
+/**
+ * The live API measures whole weeks, four weeks and twelve weeks. Today, Yesterday and This week, and any comparison
+ * with last year, are worked out on the phone from visits and tickets, which only stays quick over a few months.
+ */
 const LIVE_RANGE_OPTIONS: ReadonlyArray<{ value: DateRangeKey; label: string }> = [
+  { value: 'TODAY', label: 'Today' },
+  { value: 'YESTERDAY', label: 'Yesterday' },
+  { value: 'THIS_WEEK', label: 'This week' },
   { value: 'LAST_WEEK', label: 'Last week' },
   { value: 'LAST_MONTH', label: 'Last 4 weeks' },
   { value: 'LAST_QUARTER', label: 'Last 12 weeks' },
@@ -21,7 +27,8 @@ const LIVE_RANGE_OPTIONS: ReadonlyArray<{ value: DateRangeKey; label: string }> 
 
 export const DATE_RANGE_OPTIONS = DATA_MODE === 'api' ? LIVE_RANGE_OPTIONS : SAMPLE_RANGE_OPTIONS;
 
-export const DEFAULT_PULSE_RANGE: DateRangeSelection = { key: 'THIS_WEEK' };
+/** Live opens on the last whole week, which Salon Pulse measures itself, rather than one worked out on the phone. */
+export const DEFAULT_PULSE_RANGE: DateRangeSelection = { key: DATA_MODE === 'api' ? 'LAST_WEEK' : 'THIS_WEEK' };
 
 /** Team opens on the last finished week, so nobody is judged on a week still under way. */
 export const DEFAULT_TEAM_RANGE: DateRangeSelection = { key: 'LAST_WEEK' };
@@ -86,6 +93,12 @@ function windowOf(start: string, end: string, label: string, comparisonLabel: st
   return { start, end, label, comparisonLabel, days: dayCount(start, end) };
 }
 
+/** The last whole Monday to Sunday weeks, the spans the live API measures. */
+function lastWeeks(today: string, weeks: number): DateWindow {
+  const end = addDays(startOfWeek(today), -1);
+  return windowOf(addDays(end, 1 - 7 * weeks), end, `Last ${weeks} weeks`, `Previous ${weeks} weeks`);
+}
+
 export function resolveRange(selection: DateRangeSelection, today = utcToday()): DateWindow {
   const year = utcDate(today).getUTCFullYear();
   const month = utcDate(today).getUTCMonth();
@@ -108,11 +121,13 @@ export function resolveRange(selection: DateRangeSelection, today = utcToday()):
       return windowOf(start, end, 'Last week', 'Week before');
     }
     case 'LAST_MONTH': {
+      if (DATA_MODE === 'api') return lastWeeks(today, 4);
       const lastMonth = month === 0 ? 11 : month - 1;
       const lastYear = month === 0 ? year - 1 : year;
       return windowOf(startOfMonth(lastYear, lastMonth), endOfMonth(lastYear, lastMonth), 'Last month', 'Month before');
     }
     case 'LAST_QUARTER': {
+      if (DATA_MODE === 'api') return lastWeeks(today, 12);
       const quarter = Math.floor(month / 3);
       const lastQuarter = quarter === 0 ? 3 : quarter - 1;
       const lastYear = quarter === 0 ? year - 1 : year;
@@ -187,7 +202,7 @@ export function compareText(range: DateWindow, compareTo: CompareTo): string {
     return isRecent ? `vs. ${formatDayLabel(range.start)} last year` : 'vs. same weekday';
   }
   if (range.days === 1) return range.comparisonLabel === 'Yesterday' ? 'vs. yesterday' : 'vs. day before';
-  if (range.comparisonLabel === 'Last week' || range.comparisonLabel === 'Week before') {
+  if (range.comparisonLabel === 'Last week' || range.comparisonLabel === 'Week before' || /^Previous \d+ weeks$/.test(range.comparisonLabel)) {
     return `vs. ${range.comparisonLabel.toLowerCase()}`;
   }
   return `vs. previous ${range.days} days`;

@@ -1779,6 +1779,14 @@ p {
   float: right;
 }
 
+.insight-dates .worked-out,
+.worked-out {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  white-space: normal;
+}
+
 .insight-links {
   margin-top: 16px;
   display: grid;

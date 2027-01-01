@@ -157,6 +157,13 @@ export async function dataOf<T>(call: Promise<Result<{ data: T }>>): Promise<T> 
   return data.data;
 }
 
+/** Like `dataOf`, for lists that also say how many pages there are. */
+export async function pageOf<T, M>(call: Promise<Result<{ data: T; meta: M }>>): Promise<{ data: T; meta: M }> {
+  const { data, error, response } = await call;
+  if (!response.ok || data === undefined) throw toApiError(response.status, error);
+  return data;
+}
+
 /** For calls with no response body, such as sign-out. */
 export async function succeeded(call: Promise<Result<unknown>>): Promise<void> {
   const { error, response } = await call;

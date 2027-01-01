@@ -139,6 +139,7 @@ export function ReportsScreen() {
                 <p className="caption muted">
                   {formatSpan(rankings.range.start, rankings.range.end)}
                   {rankings.team.utilisation === null ? '' : ` · ${formatWholePercent(rankings.team.utilisation)} of chair time booked`}
+                  {rankings.note ? <span className="worked-out">{rankings.note}</span> : null}
                 </p>
                 <p className="team-change">
                   <strong>{formatValue(Math.round(rankings.team.revenue), 'currency', rankings.currency)}</strong>

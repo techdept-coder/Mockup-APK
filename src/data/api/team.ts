@@ -3,7 +3,7 @@ import { dayCount } from '../../lib/dates';
 import { computeDelta, formatKpiValue } from '../../lib/format';
 import type { Granularity, PulseKpi, Salon, StylistGoalKey, StylistKpiRead, StylistRanking, StylistRead, StylistReport } from '../../lib/types';
 import type { mockRankings } from '../../mock/stylists';
-import { COMPARISON_LABELS, PERIOD_LABELS, kpiOf } from './kpis';
+import { COMPARISON_LABELS, PERIOD_LABELS, compareQuery, kpiOf, type CompareQuery } from './kpis';
 
 export type Rankings = ReturnType<typeof mockRankings>;
 
@@ -16,8 +16,8 @@ const COMPARED_WITH: Record<Granularity, string> = { WEEK: 'on the week before',
  * Stylists ranked by revenue for the last whole period. The API gives no stylist's revenue for the period before, so
  * each stylist shows no change, and no goal of their own. The team's previous revenue comes from the salon dashboard.
  */
-export async function loadRankings(branchId: string | undefined, granularity: Granularity, teamPreviousRevenue: number | null): Promise<Rankings> {
-  const data = await dataOf(api.GET('/api/v1/stylists/rankings', { params: { query: { granularity, branchId, sort: 'REVENUE' } } }));
+export async function loadRankings(branchId: string | undefined, granularity: Granularity, teamPreviousRevenue: number | null, dates?: CompareQuery): Promise<Rankings> {
+  const data = await dataOf(api.GET('/api/v1/stylists/rankings', { params: { query: { granularity, branchId, sort: 'REVENUE', ...compareQuery(dates) } } }));
   const items: StylistRanking[] = data.items.map((row) => ({
     rank: row.rank,
     stylist: { id: row.stylist.id, displayName: row.stylist.displayName },

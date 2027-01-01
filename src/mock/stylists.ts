@@ -188,6 +188,8 @@ export function mockRankings(
   comparedWith: string;
   team: { stylists: number; revenue: number; previousRevenue: number; utilisation: number | null };
   items: StylistRanking[];
+  /** How the numbers were arrived at, when not by Salon Pulse itself. */
+  note?: string;
 } {
   const whole = resolveRange(selection);
   const { now: range, before } = soFar(whole, compareTo);

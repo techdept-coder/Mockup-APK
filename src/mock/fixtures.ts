@@ -237,7 +237,7 @@ function buildKpis(salon: Salon, seed: number, weeks: number, empty: boolean): P
   });
 }
 
-function attentionOf(kpis: PulseKpi[]): KpiKey[] {
+export function attentionOf(kpis: PulseKpi[]): KpiKey[] {
   const shortfall = (k: PulseKpi): number => {
     if (k.value === null || k.target === null || k.target === 0) return 0;
     const gap = k.higherIsBetter ? k.target - k.value : k.value - k.target;
@@ -269,7 +269,7 @@ export function mockDashboard(salonId: string, granularity: Granularity = 'WEEK'
   };
 }
 
-interface DayTotals {
+export interface DayTotals {
   date: string;
   revenue: number;
   retail: number;
@@ -526,7 +526,7 @@ export function rosteredMinutes(salon: Pick<Salon, 'id' | 'syncStatus'>, stylist
   return index < 0 ? 0 : (availableByStylist(team, rawDay(salon.id, date, team).availableMinutes)[index] ?? 0);
 }
 
-function sumDays(days: DayTotals[]) {
+export function sumDays(days: DayTotals[]) {
   return days.reduce(
     (acc, day) => ({
       revenue: acc.revenue + day.revenue,
@@ -557,7 +557,7 @@ function sumDays(days: DayTotals[]) {
   );
 }
 
-function kpiFromTotals(
+export function kpiFromTotals(
   key: KpiKey,
   current: ReturnType<typeof sumDays>,
   previous: ReturnType<typeof sumDays>,

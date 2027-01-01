@@ -95,6 +95,8 @@ export interface PulseKpi {
   higherIsBetter: boolean;
   status: KpiStatus;
   trend: TrendPoint[];
+  /** Why there is no value for these dates, such as "Not available for these dates". */
+  unavailable?: string;
 }
 
 export interface DateRangeSelection {
@@ -126,6 +128,8 @@ export interface Dashboard {
   comparison?: Comparison;
   kpis: PulseKpi[];
   attention: KpiKey[];
+  /** How the numbers were arrived at, when not by Salon Pulse itself: "Worked out from visits and tickets". */
+  note?: string;
 }
 
 export interface RevenueBar {

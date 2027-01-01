@@ -175,6 +175,7 @@ export function StellaInsight({ intro = false }: { intro?: boolean }) {
               {formatSpan(start, end)}
               {revenue.previousValue !== null ? <span> · was {comparisonTotal}</span> : null}
               {breakdown.bars.some((bar) => bar.expected) ? <span className="expected-key">Expected</span> : null}
+              {data.note ? <span className="worked-out">{data.note}</span> : null}
             </p>
             {breakdown.grain === 'none' ? (
               <DayPair key={viewKey} bars={bars} currency={data.currency} />

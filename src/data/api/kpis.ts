@@ -1,6 +1,6 @@
 import { api, dataOf } from '../../api/backend';
 import type { Schemas } from '../../api/client';
-import type { Dashboard, DateRangeSelection, Granularity, KpiBreakdownData, KpiUnit, PulseKpi, RevenueBar } from '../../lib/types';
+import type { CompareTo, Dashboard, DateRangeKey, DateRangeSelection, Granularity, KpiBreakdownData, KpiUnit, PulseKpi, RevenueBar } from '../../lib/types';
 
 const UNITS: Record<Schemas['KpiEntryDto']['unit'], KpiUnit> = { CURRENCY: 'currency', PERCENT: 'percent', COUNT: 'count' };
 
@@ -24,6 +24,31 @@ export function granularityFor(range: DateRangeSelection): Granularity {
   }
 }
 
+/**
+ * Set once `/kpis/dashboard`, `/kpis/{key}` and `/stylists/rankings` take `from`, `to` and `compareTo`
+ * (docs/api-request-compare.md). Until then only whole weeks against the period before come from the API, and the
+ * rest is worked out on the phone from visits and tickets.
+ */
+export const API_SUPPORTS_COMPARE = false;
+
+/** The dates and comparison to send the API once it takes them. */
+export interface CompareQuery {
+  from: string;
+  to: string;
+  compareTo: CompareTo;
+}
+
+const API_RANGES = new Set<DateRangeKey>(['LAST_WEEK', 'LAST_MONTH', 'LAST_QUARTER']);
+
+export function apiCanAnswer(range: DateRangeSelection, compareTo: CompareTo): boolean {
+  return API_SUPPORTS_COMPARE || (API_RANGES.has(range.key) && compareTo === 'PREVIOUS');
+}
+
+/** Extra query parameters for the API, sent only once it takes them. */
+export function compareQuery(dates?: CompareQuery): Partial<CompareQuery> {
+  return API_SUPPORTS_COMPARE && dates ? dates : {};
+}
+
 export const PERIOD_LABELS: Record<Granularity, string> = { WEEK: 'Last week', FOUR_WEEKS: 'Last 4 weeks', TWELVE_WEEKS: 'Last 12 weeks' };
 
 export const COMPARISON_LABELS: Record<Granularity, string> = { WEEK: 'Week before', FOUR_WEEKS: 'Four weeks before', TWELVE_WEEKS: 'Twelve weeks before' };
@@ -43,8 +68,8 @@ export function kpiOf(entry: Schemas['KpiEntryDto']): PulseKpi {
   };
 }
 
-export async function loadDashboard(salonId: string, branchId: string | undefined, granularity: Granularity): Promise<Dashboard> {
-  const data = await dataOf(api.GET('/api/v1/kpis/dashboard', { params: { query: { granularity, branchId } } }));
+export async function loadDashboard(salonId: string, branchId: string | undefined, granularity: Granularity, dates?: CompareQuery): Promise<Dashboard> {
+  const data = await dataOf(api.GET('/api/v1/kpis/dashboard', { params: { query: { granularity, branchId, ...compareQuery(dates) } } }));
   return {
     salonId,
     currency: data.currency,
@@ -67,8 +92,8 @@ export async function loadKpi(key: PulseKpi['key'], branchId: string | undefined
 export type KpiDetail = Schemas['KpiDetailDto'];
 
 /** `/kpis/{key}` as the API sends it, with each stylist's goal and the weekly report's "What this means". */
-export function loadKpiDetail(key: PulseKpi['key'], branchId: string | undefined, granularity: Granularity): Promise<KpiDetail> {
-  return dataOf(api.GET('/api/v1/kpis/{key}', { params: { path: { key }, query: { granularity, branchId, periods: 8 } } }));
+export function loadKpiDetail(key: PulseKpi['key'], branchId: string | undefined, granularity: Granularity, dates?: CompareQuery): Promise<KpiDetail> {
+  return dataOf(api.GET('/api/v1/kpis/{key}', { params: { path: { key }, query: { granularity, branchId, periods: 8, ...compareQuery(dates) } } }));
 }
 
 export function breakdownOf(data: KpiDetail, granularity: Granularity): KpiBreakdownData {
