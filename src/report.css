@@ -1,0 +1,1366 @@
+/* Stylist report, its share sheet, and the A4 page used for printing and short links. */
+
+/* ---------- Report screen ---------- */
+
+.report-who {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.report-who h2 {
+  font-size: 24px;
+  line-height: 30px;
+  letter-spacing: -0.02em;
+  font-weight: 700;
+}
+
+.stylist-report .range-block {
+  margin-bottom: 12px;
+}
+
+/* One number leads the page. Everything else sits in the list below it. */
+.report-hero {
+  width: 100%;
+  margin-bottom: 12px;
+  padding: 20px;
+  border: 0;
+  border-radius: 28px;
+  background: linear-gradient(var(--hero-angle), var(--panel-from), var(--panel-to));
+  color: var(--panel-ink);
+  font-size: 14px;
+  line-height: 20px;
+  text-align: left;
+  display: block;
+}
+
+.report-hero > span {
+  display: block;
+}
+
+.report-hero > .report-hero-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 600;
+}
+
+.report-hero > .report-hero-number {
+  margin-top: 4px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 12px;
+}
+
+.report-hero strong {
+  font-size: 40px;
+  line-height: 48px;
+  letter-spacing: -0.03em;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.report-hero .delta-text {
+  font-size: 16px;
+}
+
+.report-hero > .track {
+  height: 8px;
+  margin: 14px 0 8px;
+  background: color-mix(in srgb, var(--panel-ink) 22%, transparent);
+}
+
+.report-hero > .track > span {
+  background: var(--panel-ink);
+}
+
+/* ---------- Change on the comparison ---------- */
+
+.delta-text {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.delta-text.good {
+  color: var(--positive);
+}
+
+.delta-text.bad {
+  color: var(--negative);
+}
+
+.delta-text.flat {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.delta-text.on-panel {
+  color: inherit;
+}
+
+.team-change,
+.detail-change {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+  margin-top: 10px;
+}
+
+.detail-change {
+  margin-top: 2px;
+}
+
+.team-change strong {
+  font-size: 24px;
+  line-height: 30px;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.team-amount {
+  flex: none;
+  text-align: right;
+}
+
+.report-rows {
+  margin: 4px -8px -8px;
+}
+
+.report-row {
+  width: 100%;
+  min-height: 52px;
+  padding: 10px 8px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  display: block;
+}
+
+.report-row:hover {
+  background: var(--surface-muted);
+}
+
+.report-row:hover .track {
+  background: var(--border);
+}
+
+.report-row-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.report-row-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-muted);
+}
+
+.report-row-foot > :last-child {
+  margin-left: auto;
+}
+
+.report-row-foot .delta-text {
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.report-row-top strong {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.report-row-top span {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.report-row-top b {
+  min-width: 38px;
+  text-align: right;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.report-row-top svg {
+  flex: none;
+  color: var(--text-faint);
+}
+
+.report-row > .track {
+  display: block;
+  height: 7px;
+  margin-top: 8px;
+}
+
+.report-stella {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.report-star {
+  width: 32px;
+  height: 32px;
+  flex: none;
+}
+
+.stylist-report .report-stella ~ p,
+.stylist-detail .report-stella ~ p {
+  margin-top: 10px;
+}
+
+.stylist-report .card .btn {
+  min-height: 48px;
+  margin-top: 14px;
+}
+
+.report-next {
+  margin-bottom: 12px;
+  padding: 18px;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(150deg, var(--next-from), var(--next-to));
+  color: #4a2800;
+}
+
+.report-next h2 {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+}
+
+.report-next p {
+  margin-top: 4px;
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 700;
+  text-wrap: pretty;
+}
+
+/* ---------- The owner's note ---------- */
+
+.note-add {
+  width: 100%;
+  min-height: 52px;
+  margin-bottom: 12px;
+  border: 1px dashed var(--text-faint);
+  border-radius: 18px;
+  background: transparent;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.note-form textarea {
+  resize: vertical;
+  line-height: 22px;
+}
+
+.note-count {
+  margin: 4px 0 8px;
+  text-align: right;
+}
+
+.note-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.note-head h2 {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.note-head button {
+  min-width: 44px;
+  min-height: 44px;
+  margin: -10px -8px -10px 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.note-text {
+  margin-top: 6px;
+  overflow-wrap: anywhere;
+}
+
+.note-add:focus-visible,
+.note-head button:focus-visible,
+.note-form :is(textarea, input, button):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.report-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.report-tiles button {
+  min-height: 72px;
+  padding: 12px 10px;
+  border: 0;
+  border-radius: 16px;
+  color: var(--text);
+  text-align: left;
+}
+
+.report-tiles strong,
+.report-tiles span {
+  display: block;
+}
+
+.report-tiles strong {
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 700;
+}
+
+.report-tiles span {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-muted);
+}
+
+.visits {
+  background: color-mix(in srgb, var(--lilac) 26%, var(--card));
+}
+
+.firsts {
+  background: color-mix(in srgb, var(--fuchsia) 15%, var(--card));
+}
+
+.missed {
+  background: color-mix(in srgb, var(--gold) 24%, var(--card));
+}
+
+.stylist-report .card .row .body-strong,
+.stylist-report .card .row .caption {
+  display: block;
+}
+
+.report-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.report-actions .btn-ghost {
+  background: var(--surface);
+  color: var(--text);
+}
+
+.stylist-detail .metric + .caption {
+  margin-top: 2px;
+}
+
+.stylist-detail .card > .fade-in:first-child {
+  margin-top: 0 !important;
+}
+
+.stylist-detail .track {
+  display: block;
+  margin-top: 12px;
+}
+
+.report-hero:focus-visible,
+.report-row:focus-visible,
+.report-tiles button:focus-visible,
+.stylist-report .card.pressable:focus-visible,
+.stylist-detail .tx-row:focus-visible,
+.icon-btn:focus-visible,
+.segmented button:focus-visible,
+.salon-pills button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ---------- Share sheet ---------- */
+
+.sheet-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: flex-end;
+}
+
+.sheet-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(11, 13, 74, 0.46);
+}
+
+.sheet {
+  position: relative;
+  width: 100%;
+  max-height: calc(100% - 56px);
+  display: flex;
+  flex-direction: column;
+  border-radius: 32px 32px 0 0;
+  background: var(--surface);
+  color: var(--text);
+  outline: none;
+}
+
+.sheet-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 20px 16px 12px 20px;
+}
+
+.sheet-close {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface-muted);
+  color: var(--text);
+  display: grid;
+  place-items: center;
+}
+
+.sheet-body {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 4px 20px calc(28px + var(--safe-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Scrolls instead of squeezing its contents when the sheet is taller than the screen. */
+.sheet-body > * {
+  flex: none;
+}
+
+.sheet-group {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.sheet-group legend,
+.sheet-label,
+.sheet .field > span {
+  padding: 0;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.sheet-group legend {
+  margin-bottom: 8px;
+}
+
+.sheet .field textarea {
+  resize: vertical;
+  line-height: 22px;
+}
+
+.sheet-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.sheet-card {
+  position: relative;
+  display: block;
+  cursor: pointer;
+}
+
+.sheet-card input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  cursor: pointer;
+}
+
+.sheet-card > span {
+  display: block;
+  height: 100%;
+  padding: 14px;
+  border-radius: 18px;
+  border: 1px solid var(--border);
+}
+
+.sheet-card strong,
+.sheet-card small {
+  display: block;
+}
+
+.sheet-card strong {
+  margin-top: 6px;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+}
+
+.sheet-card small {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--text-muted);
+}
+
+.sheet-card input:checked + span {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+}
+
+.sheet-person,
+.sheet-other,
+.sheet-link,
+.sheet-switch {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sheet-person {
+  min-height: 56px;
+  cursor: pointer;
+}
+
+.sheet-person .grow > span {
+  display: block;
+}
+
+.sheet-person input {
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  flex: none;
+  accent-color: var(--accent);
+}
+
+.sheet-other {
+  min-height: 44px;
+  padding-left: 14px;
+  border-radius: 14px;
+  background: var(--surface-muted);
+  font-size: 14px;
+}
+
+.sheet-other .grow {
+  overflow-wrap: anywhere;
+}
+
+.sheet-other button {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  display: grid;
+  place-items: center;
+}
+
+.sheet-add {
+  min-height: 48px;
+  border: 1px dashed var(--text-faint);
+  border-radius: 14px;
+  background: transparent;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.sheet-entry {
+  display: flex;
+  gap: 8px;
+}
+
+.sheet-entry input {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.sheet-entry button,
+.sheet-link button {
+  min-height: 44px;
+  padding: 0 14px;
+  flex: none;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--surface-muted);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.sheet [aria-invalid='true'] {
+  border-color: var(--negative);
+}
+
+.sheet-error {
+  margin-top: -8px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--negative);
+}
+
+.sheet-link {
+  padding: 10px 10px 10px 14px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+}
+
+.sheet-link > svg {
+  flex: none;
+}
+
+.sheet-link .body-strong {
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.sheet-link button {
+  background: var(--surface);
+}
+
+.sheet-bubble {
+  justify-self: start;
+  max-width: 92%;
+  padding: 12px 16px;
+  border-radius: 20px 20px 20px 6px;
+  background: var(--surface-muted);
+  font-size: 15px;
+  line-height: 22px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.sheet-hint {
+  margin-top: -6px;
+  text-align: center;
+}
+
+.sheet-actions {
+  display: grid;
+  gap: 8px;
+}
+
+.sheet-actions button {
+  min-height: 56px;
+  padding: 0 16px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sheet-actions button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.sheet-sent {
+  padding-top: 8px;
+  text-align: center;
+  outline: none;
+}
+
+.sheet-sent-mark {
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 12px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(150deg, var(--next-from), var(--next-to));
+  color: #4a2800;
+}
+
+.sheet-summary {
+  margin: 0;
+  padding: 4px 16px;
+  border-radius: 18px;
+  background: var(--surface-muted);
+}
+
+.sheet-summary > div {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 12px;
+  padding: 12px 0;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.sheet-summary > div + div {
+  border-top: 1px solid var(--border);
+}
+
+.sheet-summary dt {
+  color: var(--text-muted);
+}
+
+.sheet-summary dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.sheet-quote {
+  white-space: pre-wrap;
+}
+
+.sheet :is(button, a, .switch):focus-visible,
+.sheet-card input:focus-visible + span,
+.sheet-person input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.sheet :is(textarea, .field input, .sheet-entry input):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sheet {
+    animation: sheet-up 0.38s var(--ease-out);
+  }
+
+  .sheet-backdrop {
+    animation: sheet-dim 0.24s ease-out;
+  }
+
+  .report-hero,
+  .report-tiles button,
+  .sheet-actions button {
+    transition: scale 0.18s ease-out;
+  }
+
+  .report-hero:active,
+  .report-tiles button:active,
+  .sheet-actions button:active {
+    scale: 0.96;
+  }
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes sheet-dim {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---------- A4 page ---------- */
+
+.print-root {
+  display: none;
+}
+
+.shared-report {
+  min-height: 100vh;
+  padding: 24px 16px 40px;
+  background: var(--canvas);
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
+
+.shared-report.is-message {
+  justify-content: center;
+  text-align: center;
+  gap: 8px;
+}
+
+.shared-star {
+  width: 88px;
+  height: 88px;
+  margin-bottom: 8px;
+}
+
+.shared-print {
+  width: auto;
+}
+
+.a4 {
+  width: 100%;
+  max-width: 794px;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 19px;
+  border-radius: 24px;
+  overflow: hidden;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.a4-head {
+  --head-muted: color-mix(in srgb, var(--panel-ink) 84%, var(--panel-from));
+  position: relative;
+  padding: 32px 46px 26px;
+  background: linear-gradient(var(--hero-angle), var(--panel-from), var(--panel-to));
+  color: var(--panel-ink);
+}
+
+.a4-art {
+  position: absolute;
+  top: 34px;
+  right: 40px;
+  width: 116px;
+  height: 116px;
+  object-fit: contain;
+}
+
+.a4-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.a4-logo {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  /* Spark's own indigo, so the white mark shows on every salon's colour. */
+  background: #121672;
+  display: grid;
+  place-items: center;
+}
+
+.a4-logo .hair-mark {
+  width: 28px;
+  height: 28px;
+}
+
+.a4-brand strong,
+.a4-brand span {
+  display: block;
+}
+
+.a4-brand strong {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.a4-brand div span,
+.a4-head p {
+  color: var(--head-muted);
+}
+
+.a4-head h1 {
+  margin-top: 14px;
+  font-size: 42px;
+  line-height: 48px;
+  letter-spacing: -0.03em;
+  font-weight: 700;
+}
+
+.a4-head p {
+  margin-top: 4px;
+  font-size: 14px;
+}
+
+.a4-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 16px 0 0;
+}
+
+.a4-stats > div {
+  display: flex;
+  flex-direction: column;
+  padding: 13px 14px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--panel-ink) 14%, transparent);
+}
+
+.a4-stats dd {
+  margin: 0;
+  font-size: 21px;
+  line-height: 27px;
+  font-weight: 700;
+}
+
+.a4-stats dt {
+  font-weight: 600;
+}
+
+.a4-stats span {
+  font-size: 12px;
+  color: var(--head-muted);
+}
+
+.a4-compared {
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--head-muted);
+}
+
+.a4-body {
+  padding: 14px 46px 0;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.a4-box {
+  grid-column: span 6;
+  padding: 18px;
+  border: 1px solid var(--hairline);
+  border-radius: 18px;
+}
+
+.a4-box.wide-left {
+  grid-column: span 7;
+}
+
+.a4-box.tint {
+  border-color: transparent;
+  background: var(--tint-navy);
+}
+
+.a4 h2 {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 700;
+}
+
+.a4-goal {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  margin-top: 10px;
+}
+
+.a4-goal strong {
+  font-weight: 600;
+}
+
+.a4-track {
+  grid-column: 1 / -1;
+  height: 6px;
+  margin-top: 4px;
+  border-radius: 99px;
+  background: #dcdcee;
+  overflow: hidden;
+}
+
+.a4-track > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+}
+
+.a4-chart {
+  position: relative;
+  height: 132px;
+  margin-top: 14px;
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+  padding: 0 8px;
+}
+
+.a4-chart > div:not(.a4-goal-line) {
+  flex: 1;
+  border-radius: 10px;
+  background: #dcdcee;
+}
+
+.a4-chart > .current:not(.a4-goal-line) {
+  background: linear-gradient(180deg, var(--lilac), var(--periwinkle));
+}
+
+.a4-goal-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  border-top: 1.5px dashed var(--gold);
+}
+
+.a4-goal-line span {
+  position: absolute;
+  left: 0;
+  bottom: 3px;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 700;
+  color: var(--gold-text);
+}
+
+.a4-chart-labels {
+  display: flex;
+  margin: 6px -6px 0;
+  text-align: center;
+}
+
+.a4-chart-labels > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.a4-chart-labels strong,
+.a4-chart-labels span {
+  display: block;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.a4-chart-labels strong {
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.a4-chart-labels span {
+  color: var(--ink-muted);
+}
+
+.a4-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 0 0;
+}
+
+.a4-tiles > div {
+  padding: 10px;
+  border-radius: 12px;
+}
+
+.a4-tiles dd {
+  margin: 0;
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 700;
+}
+
+.a4-tiles dt {
+  white-space: nowrap;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--ink-secondary);
+}
+
+.a4-lead {
+  margin: 12px 0 2px;
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 700;
+}
+
+.a4-mix {
+  display: flex;
+  height: 14px;
+  margin-top: 14px;
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+.a4-mix i {
+  flex: 1 1 0;
+}
+
+.a4-legend {
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px 8px;
+}
+
+.a4-legend li {
+  position: relative;
+  padding-left: 15px;
+  font-size: 12px;
+  line-height: 17px;
+}
+
+.a4-legend li::before {
+  content: '';
+  position: absolute;
+  top: 4px;
+  left: 0;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--dot);
+}
+
+.a4-legend strong,
+.a4-legend span {
+  display: block;
+}
+
+.a4-legend strong {
+  font-weight: 600;
+}
+
+.a4-legend span {
+  color: var(--ink-secondary);
+}
+
+.a4-stella {
+  grid-column: span 5;
+  border: 0;
+  background: linear-gradient(var(--hero-angle), var(--panel-from), var(--panel-to));
+  color: var(--panel-ink);
+}
+
+.a4-stella h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.a4-star {
+  width: 28px;
+  height: 28px;
+}
+
+.a4-stella p {
+  margin-top: 8px;
+}
+
+.a4-next {
+  grid-column: 1 / -1;
+  padding: 18px 20px;
+  border-radius: 18px;
+  background: linear-gradient(150deg, var(--next-from), var(--next-to));
+  color: #4a2800;
+}
+
+.a4-next p {
+  margin-top: 4px;
+  font-size: 16px;
+  line-height: 23px;
+  font-weight: 700;
+}
+
+.a4-owner {
+  grid-column: span 6;
+  padding: 18px 20px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--fuchsia) 12%, #fff);
+}
+
+.a4-owner.alone {
+  grid-column: 1 / -1;
+}
+
+.a4-owner h2,
+.a4-owner p {
+  overflow-wrap: anywhere;
+}
+
+.a4-owner p {
+  margin-top: 4px;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* The owner's note shares a row with the next step, and everything sits a little closer so one page still holds it all. */
+@media print, (min-width: 641px) {
+  .has-owner-note .a4-next {
+    grid-column: span 6;
+  }
+
+  .has-owner-note .a4-next p {
+    font-size: 15px;
+    line-height: 21px;
+  }
+
+  .has-owner-note .a4-head {
+    padding: 24px 46px 18px;
+  }
+
+  .has-owner-note .a4-body {
+    gap: 10px;
+  }
+
+  .has-owner-note .a4-box {
+    padding: 14px 18px;
+  }
+
+  .has-owner-note :is(.a4-next, .a4-owner) {
+    padding: 14px 18px;
+  }
+
+  .has-owner-note .a4-goal {
+    margin-top: 6px;
+  }
+
+  .has-owner-note .a4-chart {
+    height: 112px;
+  }
+}
+
+.a4-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 20px 46px 0;
+  padding: 12px 0 20px;
+  border-top: 1px solid var(--hairline);
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--ink-muted);
+}
+
+@media screen and (max-width: 640px) {
+  .shared-report:not(.is-message) {
+    padding: 0 0 32px;
+  }
+
+  .a4 {
+    border-radius: 0;
+    background: transparent;
+  }
+
+  .a4-head {
+    padding: 20px 20px 24px;
+    border-radius: 0 0 28px 28px;
+  }
+
+  .a4-art {
+    top: 16px;
+    right: 14px;
+    width: 88px;
+    height: 88px;
+  }
+
+  .a4-head h1 {
+    font-size: 34px;
+    line-height: 40px;
+  }
+
+  .a4-stats {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .a4-body {
+    padding: 16px 16px 0;
+    gap: 12px;
+  }
+
+  .a4-body > section.a4-box,
+  .a4-body > section {
+    grid-column: 1 / -1;
+  }
+
+  .a4-box:not(.tint, .a4-stella) {
+    background: #fff;
+  }
+
+  .a4-legend {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .a4-foot {
+    margin: 20px 16px 0;
+  }
+}
+
+@page {
+  size: A4;
+  margin: 0;
+}
+
+@media print {
+  body {
+    background: #fff;
+  }
+
+  body:has(> .print-root) > #root,
+  .shared-print {
+    display: none;
+  }
+
+  .print-root {
+    display: block;
+  }
+
+  .shared-report {
+    display: block;
+    min-height: 0;
+    padding: 0;
+    background: #fff;
+  }
+
+  /* A hair under 297mm, so rounding never spills onto a second sheet. */
+  .a4 {
+    width: 210mm;
+    max-width: none;
+    height: 296.5mm;
+    border-radius: 0;
+    break-inside: avoid;
+  }
+
+  .a4-foot {
+    margin-top: auto;
+  }
+}

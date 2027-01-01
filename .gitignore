@@ -1,0 +1,12 @@
+node_modules
+dist
+*.tsbuildinfo
+.env*
+!.env.example
+*.log
+.DS_Store
+.idea
+.vscode/*
+*.keystore
+*.jks
+*.apk

@@ -1,0 +1,200 @@
+@font-face {
+  font-family: 'Inter';
+  src: url('/fonts/Inter-Medium.ttf') format('truetype');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Inter';
+  src: url('/fonts/Inter-SemiBold.ttf') format('truetype');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Inter';
+  src: url('/fonts/Inter-Bold.ttf') format('truetype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --navy: #121672;
+  --navy-deep: #0b0d4a;
+  --periwinkle: #5251d4;
+  --fuchsia: #e42da4;
+  --gold: #ffa41b;
+  --gold-light: #ffc86b;
+  --star: #ffd91f;
+  --lilac: #8b8ae8;
+  --pink: #ff6fc4;
+  /* Welcome, Sign in, setup and the opening screen before Pulse. Brightest where Stella's light is. */
+  --onb-night: #0a0b3d radial-gradient(110% 62% at 50% 46%, #2a279c, #272492 18%, #1f1d7e 40%, #151563 64%, #0d0e49 86%, #0a0b3d);
+
+  --ink: #121672;
+  --ink-secondary: #3d4274;
+  --ink-muted: #6b6f96;
+  --ink-on-dark: #ffffff;
+  --ink-on-dark-muted: #a9abdc;
+
+  --canvas: #f7f7fb;
+  --card: #ffffff;
+  --sunken: #f0f0f7;
+  --tint-navy: #eeeef8;
+  --tint-fuchsia: #fdebf6;
+  --tint-gold: #fff4e3;
+  --hairline: #e6e6f0;
+
+  --gold-text: #9a5b00;
+  --fuchsia-text: #b8167f;
+
+  --background: var(--canvas);
+  --surface: var(--card);
+  --surface-muted: var(--sunken);
+  --surface-inverse: var(--navy);
+  --border: var(--hairline);
+  --text: var(--ink);
+  --text-muted: var(--ink-secondary);
+  --text-faint: var(--ink-muted);
+  --text-inverse: var(--ink-on-dark);
+  --text-inverse-muted: var(--ink-on-dark-muted);
+  --accent: var(--periwinkle);
+  /* The accent behind white text and icons. The same colour, except in dark mode. */
+  --accent-fill: var(--accent);
+  --accent-soft: var(--tint-navy);
+  /* Spark's own accent, whatever the salon's is. */
+  --spark: var(--periwinkle);
+  --positive: var(--periwinkle);
+  --positive-soft: var(--tint-navy);
+  --negative: var(--fuchsia-text);
+  --negative-soft: var(--tint-fuchsia);
+  --warning: var(--gold-text);
+  --warning-soft: var(--tint-gold);
+  --attention: var(--gold);
+  --goal-met: var(--periwinkle);
+  --goal-missed: var(--fuchsia);
+  --hero-from: var(--periwinkle);
+  --hero-to: var(--navy);
+  /* Direction of every brand gradient: panels, filled cards, buttons and report headers. */
+  --hero-angle: 135deg;
+  --hero-ink: var(--ink-on-dark);
+  --hero-ink-muted: var(--ink-on-dark-muted);
+  --hero-attention: var(--gold);
+  --hero-missed: var(--fuchsia);
+  --hero-chip: rgba(255, 255, 255, 0.16);
+  --hero-bar: rgba(255, 255, 255, 0.24);
+  /* Homepage panel. brandVars() replaces all of these together for a salon's own colours. */
+  --panel-from: var(--hero-from);
+  --panel-to: var(--hero-to);
+  --panel-ink: #ffffff;
+  --panel-up: var(--gold-light);
+  --panel-down: #ffb8e2;
+  --welcome-from: var(--navy-deep);
+  --welcome-to: var(--periwinkle);
+  --glow: rgba(255, 255, 255, 0.06);
+  --on-dark-fill: rgba(255, 255, 255, 0.12);
+  --on-dark-border: rgba(255, 255, 255, 0.28);
+  --chart-line: var(--periwinkle);
+  --chart-fill: var(--tint-navy);
+  --selected: var(--navy);
+  --text-on-selected: #ffffff;
+  --text-on-button: #ffffff;
+  --button-from: var(--periwinkle);
+  --button-to: var(--navy);
+  /* Outlines of tick circles and answer boxes. */
+  --control-line: #8486a8;
+  /* The fourth slice of a pie, and the stylist badge to match. */
+  --slice-deep-from: #2f36a8;
+  --slice-deep-to: #121672;
+  --slice-deep: #1e2488;
+  --sheen: rgba(255, 255, 255, 0.8);
+  /* Stella's page, from top to bottom. */
+  --stella-top: #f3f2ff;
+  --stella-mid: #f7f7fb;
+  --stella-end: #ffffff;
+  --next-from: var(--gold-light);
+  --next-to: var(--gold);
+
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 12px;
+  --space-lg: 16px;
+  --space-xl: 24px;
+  --space-xxl: 32px;
+  --space-xxxl: 48px;
+
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 24px;
+  --radius-pill: 999px;
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+  --font: 'Inter', system-ui, sans-serif;
+  /* The Android app sets --safe-area-inset-*, because its WebView can report the browser's own as 0. */
+  --safe-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --safe-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+  --safe-left: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
+  --safe-right: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
+}
+
+/*
+ * Dark mode, for signed-in screens only. Names worked out from others at :root keep their light values, so each one is
+ * set again here. brandVars() lightens a salon's own highlights to suit.
+ *
+ * A call with Stella is always dark, whatever mode the app is in, and keeps these colours instead of the salon's.
+ */
+.phone.dark,
+.stella-call {
+  color-scheme: dark;
+
+  --ink: #f5f5f7;
+  --ink-secondary: #c4c4cf;
+  --ink-muted: #a0a0ae;
+  --canvas: #000000;
+  --card: #151519;
+  --sunken: #1e1e24;
+  --tint-navy: #25253a;
+  --tint-fuchsia: #33182b;
+  --tint-gold: #2e2618;
+  --hairline: #2c2c35;
+  --gold-text: #ffc86b;
+  --fuchsia-text: #ff9ed6;
+
+  --background: var(--canvas);
+  --surface: var(--card);
+  --surface-muted: var(--sunken);
+  --surface-inverse: #3b3cae;
+  --border: var(--hairline);
+  --text: var(--ink);
+  --text-muted: var(--ink-secondary);
+  --text-faint: var(--ink-muted);
+  --accent: #a9a8ff;
+  --accent-fill: var(--periwinkle);
+  --accent-soft: var(--tint-navy);
+  --spark: #a9a8ff;
+  --selected: var(--periwinkle);
+  --positive: #a9a8ff;
+  --positive-soft: var(--tint-navy);
+  --negative: var(--fuchsia-text);
+  --negative-soft: var(--tint-fuchsia);
+  --warning: var(--gold-text);
+  --warning-soft: var(--tint-gold);
+  --goal-met: var(--lilac);
+  --goal-missed: #f25cb8;
+  --hero-chip: rgba(255, 255, 255, 0.14);
+  --chart-line: #a9a8ff;
+  --chart-fill: var(--tint-navy);
+  --control-line: #7c80b8;
+  --slice-deep-from: #3f72dc;
+  --slice-deep-to: #2a55b5;
+  --slice-deep: #3f72dc;
+  --sheen: rgba(255, 255, 255, 0.06);
+  --stella-end: var(--canvas);
+
+  color: var(--text);
+}

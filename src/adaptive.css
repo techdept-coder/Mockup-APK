@@ -1,0 +1,606 @@
+/*
+ * Wider screens: an open or closed iPhone Duo, iPads, Split View and phones on their side. Everything here depends on
+ * the room there is, never on the device's name. Nothing here applies to an iPhone held upright.
+ *
+ *   app      the whole screen, for where the tabs go
+ *   content  the page beside them, for how many columns fit
+ */
+
+.phone {
+  --cols: minmax(0, 1fr) minmax(0, 1fr);
+  --cols-gap: 20px;
+}
+
+/* ---------- Drawn frames ---------- */
+
+.phone.duo {
+  border-radius: 52px;
+}
+
+/* The camera and clock share the right edge with the tabs. */
+.phone.strip {
+  --frame-top: 12px;
+  --strip-top: 84px;
+  --side-inset: 84px;
+}
+
+.phone.strip .phone-status {
+  left: auto;
+  width: 84px;
+  height: 80px;
+  padding: 52px 0 0;
+  justify-content: center;
+}
+
+.phone.strip .phone-status span + span {
+  display: none;
+}
+
+.phone.duo .phone-notch {
+  top: 18px;
+  left: 26px;
+  width: 26px;
+  height: 26px;
+  transform: none;
+}
+
+.phone.strip .phone-notch {
+  right: 29px;
+  left: auto;
+}
+
+/* Turned, the camera comes round to the top left, so the clock starts after it. */
+.phone.duo:not(.strip) .phone-status {
+  padding: 18px 30px 0 64px;
+}
+
+.phone.ipad {
+  --frame-top: 32px;
+  border-radius: 32px;
+}
+
+.phone.ipad .phone-status {
+  height: 32px;
+  padding: 8px 24px 0;
+}
+
+.phone.ipad .phone-notch {
+  display: none;
+}
+
+.phone:is(.duo, .ipad) .phone-home {
+  width: 180px;
+}
+
+@media (max-width: 480px), (hover: none) and (pointer: coarse) {
+  .phone:is(.iphone, .duo, .ipad) {
+    --frame-top: var(--safe-top);
+    --strip-top: 8px;
+    --side-inset: var(--safe-right);
+    border-radius: 0;
+  }
+}
+
+.tab-stella-name {
+  display: none;
+}
+
+/* ---------- Short and wide: tabs, calendar and alerts down the right ---------- */
+
+@container app (max-height: 720px) and (min-width: 460px) and (min-aspect-ratio: 2/3) {
+  .app-root {
+    --strip: max(84px, var(--safe-right));
+    position: relative;
+  }
+
+  .app-root:has(> .tabbar-wrap) {
+    padding-top: 0;
+    display: grid;
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) var(--strip);
+  }
+
+  .home-header {
+    grid-area: 1 / 1 / 2 / -1;
+    padding-top: calc(var(--frame-top) + 8px);
+    padding-right: calc(var(--strip) + 16px);
+    padding-left: max(16px, var(--safe-left));
+  }
+
+  .app-root > :is(.screen, .onb):has(+ .tabbar-wrap) {
+    grid-area: 2 / 1;
+    min-height: 0;
+  }
+
+  .app-root > .screen {
+    padding-left: max(16px, var(--safe-left));
+  }
+
+  .home-icon {
+    position: absolute;
+    top: var(--strip-top);
+    right: calc((var(--strip) - 44px) / 2);
+  }
+
+  .home-icon + .home-icon {
+    top: calc(var(--strip-top) + 48px);
+  }
+
+  .home-icon .home-dot {
+    border-color: var(--surface);
+  }
+
+  .tabbar-wrap {
+    grid-area: 1 / 2 / -1 / 3;
+    display: flex;
+    margin: 0;
+    padding: calc(var(--strip-top) + 100px) 6px max(12px, var(--safe-bottom));
+    border-left: 1px solid var(--border);
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .tabbar {
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    padding: 0;
+  }
+
+  .tabbar a {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  .tab-stella-disc {
+    width: 48px;
+    height: 48px;
+  }
+
+  .tab-stella-disc .hair-mark {
+    width: 30px;
+    height: 30px;
+  }
+
+  .screen:has(+ .tabbar-wrap) {
+    padding-bottom: 24px;
+    scroll-padding-bottom: 24px;
+  }
+}
+
+/* The closed Duo's camera and clock only take the top row, so pages without tabs run the full width below it. */
+@container app (max-height: 720px) and (min-width: 460px) and (max-width: 599px) and (min-aspect-ratio: 2/3) {
+  .onb-setup > :is(.onb-top, .step-line),
+  .ctx > :is(.ctx-top, .ctx-progress) {
+    margin-right: var(--side-inset);
+  }
+}
+
+/* The form starts level with the clock, so its heading stops short of it. */
+@container app (max-height: 720px) and (min-width: 600px) and (min-aspect-ratio: 2/3) {
+  .onb-login h1 {
+    margin-right: var(--side-inset);
+  }
+}
+
+/* A phone on its side has less height than a Duo, so the circle gives way to a plain tab. */
+@container app (max-height: 480px) and (min-width: 460px) and (min-aspect-ratio: 2/3) {
+  .tab-stella-disc {
+    width: 40px;
+    height: 40px;
+  }
+}
+
+/* The open Duo: the gap between the columns sits on the fold, halfway across the screen. */
+@container app (max-height: 720px) and (min-width: 900px) {
+  .app-root {
+    --cols: calc(50cqi + 32px) minmax(0, 1fr);
+  }
+}
+
+/* ---------- Wide and tall: tabs down the left ---------- */
+
+@container app (min-width: 700px) and (min-height: 721px) {
+  .app-root {
+    --rail: 80px;
+  }
+
+  .app-root:has(> .tabbar-wrap) {
+    padding-top: 0;
+    display: grid;
+    grid-template: auto minmax(0, 1fr) / var(--rail) minmax(0, 1fr);
+  }
+
+  .home-header {
+    grid-area: 1 / 2;
+    padding: calc(var(--frame-top) + 12px) 24px 8px;
+  }
+
+  .app-root > :is(.screen, .onb):has(+ .tabbar-wrap) {
+    grid-area: 2 / 2;
+    min-height: 0;
+  }
+
+  .app-root > .screen {
+    padding-inline: 24px;
+  }
+
+  .tabbar-wrap {
+    grid-area: 1 / 1 / -1 / 2;
+    margin: 0;
+    padding: calc(var(--frame-top) + 12px) 8px 24px;
+    border-right: 1px solid var(--border);
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .tabbar {
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 8px;
+    padding: 0;
+  }
+
+  .tabbar a {
+    flex: none;
+    width: 100%;
+    min-height: 60px;
+  }
+
+  .screen:has(+ .tabbar-wrap) {
+    padding-bottom: 32px;
+    scroll-padding-bottom: 32px;
+  }
+}
+
+/* Room for the names beside the icons. */
+@container app (min-width: 1000px) and (min-height: 721px) {
+  .app-root {
+    --rail: 208px;
+  }
+
+  .tabbar-wrap {
+    padding-inline: 12px;
+  }
+
+  .tabbar {
+    gap: 4px;
+  }
+
+  .tabbar a {
+    min-height: 48px;
+    padding: 0 12px;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 12px;
+    font-size: 15px;
+  }
+
+  .tabbar a.active {
+    background: var(--accent-soft);
+  }
+
+  .tab-stella-name {
+    display: inline;
+  }
+
+  .tab-stella-disc,
+  .tabbar a.active .tab-stella-disc {
+    width: 32px;
+    height: 32px;
+    margin-inline: -5px;
+    box-shadow: none;
+  }
+
+  .tab-stella-disc .hair-mark {
+    width: 21px;
+    height: 21px;
+  }
+}
+
+/* ---------- Two columns, once the page has room ---------- */
+
+@container content (min-width: 608px) {
+  /* One centred column for reading and forms. Pages with something to put beside it are marked wide. */
+  .screen > :not(.wide) {
+    max-width: 640px;
+    margin-inline: auto;
+  }
+
+  .cols {
+    display: grid;
+    grid-template-columns: var(--cols);
+    column-gap: var(--cols-gap);
+    align-items: start;
+  }
+
+  .cols > div > :first-child:is(h2, .heading, .overline, .stella-read) {
+    margin-top: 0 !important;
+  }
+
+  .cols > div > .breakdown-anchor:first-child > div:first-child {
+    display: none;
+  }
+
+  .segmented:not(.card *) {
+    max-width: 440px;
+  }
+
+  .kpi-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .kpi-grid .metric {
+    font-size: clamp(20px, 3.4cqi, 28px);
+  }
+
+  /* Pulse */
+  .insight {
+    display: grid;
+    grid-template: auto 1fr / var(--cols);
+    column-gap: var(--cols-gap);
+    align-items: start;
+  }
+
+  .insight > .insight-panel {
+    grid-area: 1 / 1;
+  }
+
+  .insight > .attn-card {
+    grid-area: 1 / 2 / 3 / 3;
+    margin: 0;
+  }
+
+  .insight > .quest-card {
+    grid-area: 2 / 1;
+    margin: 12px 0 0;
+  }
+
+  .focus-list {
+    display: grid;
+    grid-template-columns: var(--cols);
+    gap: 12px var(--cols-gap);
+    align-items: start;
+  }
+
+  .focus-layout-pick {
+    margin-top: 0;
+  }
+
+  .screen > [data-dev='account.home'] > .cols {
+    margin-top: 20px;
+  }
+
+  /* A stylist's report: who they saw and what they did, side by side. */
+  .report-clients {
+    grid-template-rows: auto 1fr;
+  }
+
+  .report-clients > :nth-child(2) {
+    grid-area: 1 / 2 / 3 / 3;
+  }
+
+  .report-actions {
+    max-width: 440px;
+    margin-inline: auto;
+  }
+}
+
+/* Two narrow columns, so Ask Stella takes the first row, as on the narrowest phones. */
+@container content (min-width: 608px) and (max-width: 680px) {
+  .pulse-panel .insight-links .insight-main {
+    flex-basis: 100%;
+  }
+}
+
+/* ---------- Pages without tabs ---------- */
+
+@container app (min-width: 600px) {
+  /* Business context keeps one question at a time. The scroll area stays full width, so it scrolls from anywhere. */
+  .ctx-top,
+  .ctx-progress,
+  .ctx-body,
+  .ctx-foot {
+    padding-inline: max(20px, calc((100% - 560px) / 2));
+  }
+
+  .onb-setup > * {
+    width: 100%;
+    max-width: 480px;
+    margin-inline: auto;
+  }
+
+  /* As wide as the card under it. */
+  .onb-setup > .step-line {
+    max-width: 432px;
+  }
+
+  /* A centred card, not a sheet from edge to edge. */
+  .sheet-layer {
+    align-items: center;
+    justify-content: center;
+  }
+
+  .sheet {
+    width: 480px;
+    max-height: calc(100% - 48px);
+    border-radius: 28px;
+  }
+
+  .sheet-body {
+    padding-bottom: 20px;
+  }
+
+  /* The picture beside the words and buttons. */
+  .onb-welcome {
+    display: grid;
+    grid-template: 1fr auto auto auto auto 1fr / minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 24px;
+    padding-right: 24px;
+  }
+
+  .onb-welcome .onb-stage {
+    display: contents;
+  }
+
+  .onb-welcome :is(.onb-dots, .onb-start) {
+    width: 100%;
+    max-width: 460px;
+    margin-inline: auto;
+  }
+
+  .onb-welcome .onb-brand {
+    grid-area: 2 / 1;
+  }
+
+  /* Centred with the words, well away from the top. */
+  .onb-brand {
+    padding-top: 14px;
+  }
+
+  .onb-welcome .onb-track {
+    position: static;
+    grid-area: 3 / 1;
+  }
+
+  .onb-welcome .onb-dots {
+    grid-area: 4 / 1;
+  }
+
+  .onb-welcome .onb-start {
+    grid-area: 5 / 1;
+  }
+
+  .onb-welcome .live-stand {
+    grid-area: 1 / 2 / -1 / 3;
+    align-self: end;
+    height: min(100% - 32px, max(640px, 68%));
+  }
+
+  /* The phone reaches the bottom of the page here, and so does the light. */
+  .onb-welcome .live-stand::before {
+    --under: 0px;
+    --reach: min(37cqw, 300px);
+    transform-origin: 50% 100%;
+    mask-image: linear-gradient(transparent, #000 60px);
+  }
+
+  .onb-login {
+    display: grid;
+    grid-template: auto / minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .onb-login .onb-top {
+    position: absolute;
+    top: var(--onb-safe);
+    left: 0;
+  }
+
+  .onb-login .genie {
+    --genie-max: 184px;
+    /* Stays in view beside a form that has to scroll. */
+    position: sticky;
+    top: 0;
+    grid-area: 1 / 1;
+    align-self: start;
+    justify-content: center;
+    height: 100cqh;
+    margin-top: calc(var(--onb-safe) * -1);
+    padding-top: var(--onb-safe);
+    overflow: clip;
+  }
+
+  .onb-login .genie-mark {
+    margin-top: 0;
+  }
+
+  .onb-login .onb-body {
+    grid-area: 1 / 2;
+    align-self: center;
+    width: 100%;
+    max-width: 460px;
+    margin-inline: auto;
+  }
+}
+
+/* A phone on its side. */
+@container app (min-width: 600px) and (max-height: 500px) {
+  .onb-brand {
+    padding-block: 8px 0;
+  }
+
+  .onb-brand .spark-mark {
+    height: 24px;
+  }
+
+  .onb-slide {
+    padding-top: 14px;
+  }
+
+  .onb-slide h1 {
+    font-size: 32px;
+  }
+}
+
+/* Tall screens put a short setup step in the middle, with its button close by. */
+@container app (min-width: 600px) and (min-height: 721px) {
+  .onb-setup .onb-body {
+    flex: 0 0 auto;
+    margin-block: auto;
+  }
+
+  .ctx-question > .ctx-body {
+    flex: 0 1 auto;
+  }
+
+  .ctx-question > .ctx-foot {
+    border-top: 0;
+  }
+
+  .stella-home:not(.is-thread) {
+    justify-content: center;
+  }
+
+  .stella-home:not(.is-thread) .stella-actions-grid {
+    margin-top: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @container app (min-width: 600px) {
+    .sheet {
+      animation-name: card-in;
+    }
+  }
+}
+
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
+/* ---------- Needs attention, side by side ---------- */
+
+/* The chosen item, which has no button of its own. */
+.attn-item h3:not(:has(button)) {
+  padding: 16px;
+}
+
+@container content (min-width: 608px) {
+  /* Level with the first item in the list, and still in view after scrolling down to the last. */
+  .attn-page > .cols > :last-child {
+    position: sticky;
+    top: 0;
+    padding-top: 30px;
+  }
+
+  .attn-page .attn-item [aria-current] {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+
+  .attn-page .attn-item h3 button > svg {
+    rotate: none;
+  }
+}

@@ -1,0 +1,518 @@
+/* Your Pulse: the row on Pulse, the ring beside the Analytics title, and the Pulse breakdown. */
+
+.bpm-ring {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+
+.bpm-ring-body {
+  grid-area: 1 / 1;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+}
+
+.bpm-ring svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.bpm-ring circle {
+  fill: none;
+  stroke-width: 4.5;
+}
+
+.bpm-ring-track {
+  stroke: color-mix(in srgb, var(--accent) 18%, var(--surface));
+}
+
+.bpm-ring-value {
+  stroke: var(--accent);
+  stroke-linecap: round;
+}
+
+.bpm-ring b {
+  position: relative;
+  font-size: 16px;
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+  font-variant-numeric: tabular-nums;
+}
+
+.bpm-star {
+  fill: var(--star);
+  stroke: var(--surface);
+  stroke-width: 4;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* Leaves the ring on each beat. Unseen until it moves. */
+.bpm-wave {
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100%;
+  border: 2.5px solid var(--accent);
+  border-radius: 50%;
+  opacity: 0;
+}
+
+/* The row on Pulse */
+
+.bpm-widget {
+  width: 100%;
+  height: 64px;
+  margin: 0 0 12px;
+  padding: 0 16px 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+/* The salon's colour, glowing from behind the ring. */
+.bpm-widget:has(.beating)::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  left: 32px;
+  width: 260px;
+  height: 260px;
+  margin: -130px;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 24%, transparent), transparent 68%);
+  opacity: 0.45;
+}
+
+.bpm-widget:active {
+  background: var(--surface-muted);
+}
+
+.bpm-words {
+  min-width: 0;
+  display: grid;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.bpm-words strong {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.ui-focus .bpm-widget {
+  border-radius: 12px;
+}
+
+.bpm-widget:focus-visible,
+.bpm-title-ring:focus-visible,
+.bpm-how-head:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Beside the Analytics title. The tap area reaches past the line, so the page keeps its height. */
+
+.bpm-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.bpm-title-ring {
+  width: 44px;
+  height: 44px;
+  margin: -7px -3px -7px 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text);
+  display: grid;
+  place-items: center;
+}
+
+.bpm-title-ring b {
+  font-size: 14px;
+}
+
+/* Pulse breakdown */
+
+.bpm-panel {
+  margin-bottom: 12px;
+  padding: 20px 20px 24px;
+  display: grid;
+  justify-items: center;
+  text-align: center;
+}
+
+.bpm-gauge {
+  position: relative;
+  width: min(100%, 232px);
+}
+
+.bpm-gauge svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+.bpm-gauge circle {
+  fill: none;
+  stroke: var(--hero-ink);
+  stroke-width: 12;
+  stroke-linecap: round;
+}
+
+.bpm-gauge-track {
+  opacity: 0.2;
+}
+
+.bpm-gauge .bpm-gauge-wave {
+  stroke-width: 3;
+  opacity: 0;
+  transform-origin: 100px 100px;
+}
+
+.bpm-gauge-star {
+  transform-box: fill-box;
+  transform-origin: center;
+  fill: var(--star);
+  stroke: var(--hero-ink);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.bpm-gauge > div {
+  position: absolute;
+  inset: 32% 0 auto;
+  display: grid;
+}
+
+.bpm-gauge strong {
+  font-size: 64px;
+  line-height: 68px;
+  letter-spacing: -2px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.bpm-gauge span {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+}
+
+.bpm-panel h2 {
+  margin-top: 4px;
+  font-size: 20px;
+  line-height: 26px;
+}
+
+.bpm-panel p {
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.bpm-panel .btn {
+  min-height: 48px;
+  margin-top: 16px;
+}
+
+.bpm-panel .btn:focus-visible {
+  outline-color: var(--hero-ink);
+}
+
+.bpm-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.bpm-line strong {
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 600;
+}
+
+.bpm-parts {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 18px;
+}
+
+.bpm-parts li {
+  display: grid;
+  gap: 5px;
+}
+
+.bpm-parts .track {
+  display: block;
+}
+
+.bpm-parts .track > span {
+  background: var(--accent);
+}
+
+.bpm-left-out {
+  margin-top: 16px;
+}
+
+.bpm-gap {
+  margin: 4px 0 16px;
+}
+
+.bpm-insights {
+  margin-bottom: 12px;
+  padding: 16px;
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+}
+
+.bpm-insights h2 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.bpm-insights p {
+  padding: 8px 0 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--text);
+}
+
+.bpm-quest {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.bpm-quest > span {
+  flex: 1 1 150px;
+}
+
+.bpm-quest :is(small, b) {
+  display: block;
+}
+
+.bpm-quest small {
+  font-weight: 500;
+  line-height: 18px;
+  color: var(--text-muted);
+}
+
+.bpm-quest b {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+}
+
+.bpm-quest .btn {
+  display: inline-flex;
+  flex: none;
+  width: auto;
+  min-height: 44px;
+  padding: 0 18px;
+}
+
+/* The chart is drawn for a brand panel, so its colours are set again for a plain card. */
+.bpm-history {
+  --hero-ink: var(--accent);
+  --hero-ink-muted: var(--text-muted);
+  --hero-attention: var(--star);
+}
+
+.bpm-history .bpm-line {
+  margin-top: 4px;
+}
+
+.bpm-history .a-chart {
+  --gutter: 30px;
+}
+
+.bpm-history .a-goal {
+  border-color: var(--text-faint);
+}
+
+.bpm-history .a-goal span {
+  background: var(--surface);
+  color: var(--text-muted);
+}
+
+.bpm-how {
+  padding-block: 4px;
+}
+
+.bpm-how-head {
+  width: 100%;
+  min-height: 52px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+}
+
+.bpm-how-head svg {
+  rotate: 90deg;
+}
+
+.bpm-how-head.open svg {
+  rotate: 270deg;
+}
+
+.bpm-how ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 10px;
+}
+
+.bpm-how .btn {
+  min-height: 44px;
+  margin: 14px 0 12px;
+}
+
+/* A resting heart: two quick beats and a rest. The length matches Stella's star, so they beat together. */
+@media (prefers-reduced-motion: no-preference) {
+  .beating .bpm-ring-body,
+  .bpm-gauge strong {
+    animation: pulse-beat 2.4s ease-in-out infinite;
+  }
+
+  .bpm-gauge strong {
+    --beat: 1.06;
+    --beat-soft: 1.03;
+  }
+
+  .bpm-star,
+  .bpm-gauge-star {
+    --beat: 1.28;
+    --beat-soft: 1.15;
+    animation: pulse-beat 2.4s ease-in-out infinite;
+  }
+
+  .bpm-wave,
+  .bpm-gauge-wave {
+    animation: pulse-wave 2.4s var(--ease-out) infinite;
+  }
+
+  .bpm-wave.second {
+    --from: 0.4;
+    animation-delay: 0.34s;
+  }
+
+  .bpm-gauge-wave {
+    --reach: 1.16;
+  }
+
+  .bpm-widget:has(.beating)::before {
+    animation: pulse-glow 2.4s ease-in-out infinite;
+  }
+
+  .bpm-how-head svg {
+    transition: rotate 0.25s var(--ease-out);
+  }
+
+  .bpm-parts .track > span {
+    transform-origin: left;
+    animation: bpm-fill 0.7s var(--ease-out);
+  }
+}
+
+@keyframes pulse-beat {
+  0%,
+  42%,
+  100% {
+    transform: scale(1);
+  }
+  9% {
+    transform: scale(var(--beat, 1.1));
+  }
+  16% {
+    transform: scale(0.99);
+  }
+  24% {
+    transform: scale(var(--beat-soft, 1.06));
+  }
+}
+
+@keyframes pulse-wave {
+  0%,
+  7% {
+    transform: scale(1);
+    opacity: 0;
+  }
+  9% {
+    opacity: var(--from, 0.65);
+  }
+  60%,
+  100% {
+    transform: scale(var(--reach, 1.75));
+    opacity: 0;
+  }
+}
+
+@keyframes pulse-glow {
+  0%,
+  60%,
+  100% {
+    transform: scale(0.8);
+    opacity: 0.45;
+  }
+  10% {
+    transform: scale(1.1);
+    opacity: 1;
+  }
+  17% {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  25% {
+    transform: scale(1.2);
+    opacity: 0.9;
+  }
+}
+
+@keyframes bpm-fill {
+  from {
+    transform: scaleX(0);
+  }
+}

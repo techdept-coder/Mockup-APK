@@ -1,0 +1,439 @@
+/*
+ * Stella's call screen. Her hair is drawn on the canvas by lib/stellaHair.ts. The only glow is the light at the bottom
+ * and the one on the logo. StellaCall.tsx sets these on every frame:
+ *
+ *   --voice-level    how loud she is, 0 to 1
+ *   --call-star      how lit the star is, 0 to 1 as she forms
+ *   --call-x, -y     the middle of the circle of night that opens and closes the call
+ *   --call-night     how far that circle reaches
+ *   --call-edge      how bright its edge is, 0 to 1
+ *   --call-kindle    how lit the bottom light is, 0 to 1. It kindles as night arrives and goes out as night drains into it
+ *
+ * It is always dark, on pure black. theme/tokens.css gives it the dark colours in both modes.
+ */
+@property --call-light {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0.78;
+}
+
+.stella-call {
+  --voice-level: 0;
+  --call-star: 0;
+  --call-x: 50%;
+  --call-y: 100%;
+  --call-night: 0px;
+  --call-edge: 0;
+  --call-kindle: 0;
+  --call-mark: 184px;
+  --call-glow: 0.5;
+  --call-gold: 255, 196, 92;
+
+  position: absolute;
+  inset: 0;
+  z-index: 19;
+  border-radius: inherit;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+/* ---------- Night ---------- */
+
+/* On its own layer, so the page shows until night covers it. */
+.stella-call-night {
+  position: absolute;
+  inset: 0;
+  z-index: -3;
+  background: var(--canvas);
+  mask: radial-gradient(circle at var(--call-x) var(--call-y), #000 calc(var(--call-night) - 76px), transparent var(--call-night));
+}
+
+.stella-call[data-night='full'] .stella-call-night {
+  mask: none;
+}
+
+/* A ring of light along the edge, only while it moves. */
+.stella-call-edge {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  opacity: var(--call-edge);
+  background: radial-gradient(
+    circle at var(--call-x) var(--call-y),
+    transparent calc(var(--call-night) - 190px),
+    rgba(98, 96, 240, 0.34) calc(var(--call-night) - 110px),
+    rgba(112, 92, 240, 0.85) calc(var(--call-night) - 64px),
+    rgba(228, 45, 164, 0.8) calc(var(--call-night) - 36px),
+    rgba(255, 190, 110, 0.72) calc(var(--call-night) - 14px),
+    rgba(255, 214, 150, 0.2) calc(var(--call-night) + 10px),
+    transparent calc(var(--call-night) + 44px)
+  );
+  pointer-events: none;
+}
+
+.stella-call[data-night='full'] .stella-call-edge {
+  display: none;
+}
+
+/* The clock and home bar sit above the call, so each turns light as night passes behind it. */
+.phone-status,
+.phone-home {
+  transition:
+    color 200ms ease,
+    background-color 200ms ease;
+}
+
+.phone:has(.stella-call[data-over-clock]) .phone-status {
+  color: #f5f5f7;
+}
+
+.phone:has(.stella-call[data-over-home]) .phone-home {
+  background-color: rgba(255, 255, 255, 0.36);
+}
+
+/* ---------- The light she rises from ---------- */
+
+/* Gradients that reach nothing by themselves, inside the box, so there is no edge. */
+.stella-call-light {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: -2;
+  height: 34%;
+  background:
+    radial-gradient(26% 34% at 50% 100%, rgba(255, 214, 150, 0.85), rgba(255, 190, 110, 0.3) 45%, transparent),
+    radial-gradient(48% 62% at 50% 100%, rgba(228, 45, 164, 0.72), rgba(228, 45, 164, 0.24) 48%, transparent),
+    radial-gradient(74% 100% at 50% 100%, rgba(98, 96, 240, 0.85), rgba(98, 96, 240, 0.3) 46%, rgba(98, 96, 240, 0.07) 76%, transparent);
+  opacity: calc(var(--call-kindle) * var(--call-light) * (0.72 + var(--voice-level) * 0.7));
+  scale: 1 calc(0.84 + var(--voice-level) * 0.22);
+  /* Only its height grows, because narrowing it would show its sides. */
+  transform: scaleY(calc(0.2 + var(--call-kindle) * 0.8));
+  transition: --call-light 400ms ease;
+  transform-origin: 50% 100%;
+  pointer-events: none;
+}
+
+/* ---------- Logo and caption ---------- */
+
+.stella-call-hair {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  transition: opacity 400ms ease;
+}
+
+.stella-call-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+/* No stacking of its own, so the glow can sit behind the hair and the star in front. */
+.stella-call-mark {
+  position: relative;
+  flex: none;
+  width: var(--call-mark);
+  height: var(--call-mark);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  pointer-events: auto;
+}
+
+/* The logo's own shape, blurred. The blur is outside the mask so the mask can't cut it. */
+.stella-call-glow {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  filter: blur(calc(var(--call-mark) * 0.11));
+  opacity: calc(var(--call-star) * var(--call-glow) * (0.75 + var(--voice-level) * 0.8));
+  pointer-events: none;
+}
+
+.stella-call-glow span {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(200deg, #8b8ae8, #6260f0 55%, #b04fd0);
+  mask: url('/brand/stella-mark-ribbon.png') center / 100% 100%;
+}
+
+/* The brand's gold star, in front of her hair. Its middle is at 51.4% 53.25% of the logo. The halo sits behind the hair. */
+.stella-call-star {
+  position: absolute;
+  inset: 0;
+  opacity: var(--call-star);
+  pointer-events: none;
+}
+
+.stella-call-star svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 0 5px rgba(var(--call-gold), 0.75));
+}
+
+.stella-call-halo,
+.stella-call-glint {
+  position: absolute;
+  top: 53.25%;
+  left: 51.4%;
+  translate: -50% -50%;
+}
+
+.stella-call-halo {
+  width: 76%;
+  height: 76%;
+  background: radial-gradient(closest-side, rgba(var(--call-gold), 0.7), rgba(var(--call-gold), 0.24) 40%, rgba(var(--call-gold), 0.05) 72%, transparent);
+  z-index: -1;
+  opacity: calc(var(--call-star) * (0.68 + var(--voice-level) * 0.6));
+  scale: calc(0.88 + var(--voice-level) * 0.34);
+}
+
+.stella-call-glint {
+  width: 78%;
+  height: 78%;
+  opacity: calc(0.45 + var(--voice-level) * 0.7);
+}
+
+.stella-call-glint::before,
+.stella-call-glint::after {
+  content: '';
+  position: absolute;
+  inset: 48.6% 0;
+  background: radial-gradient(closest-side, rgba(255, 244, 214, 0.95), rgba(var(--call-gold), 0.5) 45%, transparent);
+}
+
+.stella-call-glint::after {
+  inset: 0 48.6%;
+}
+
+/* One line tall, with the rest hanging below, so a longer caption never moves the logo. */
+.stella-call-caption {
+  --line: 28px;
+  flex: none;
+  width: min(100% - 56px, 340px);
+  height: var(--line);
+  margin: calc(var(--call-mark) * 0.26) 0 0;
+  font-size: 22px;
+  line-height: var(--line);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-align: center;
+  text-wrap: balance;
+  /* Waits for her hair to pass. */
+  opacity: var(--call-star);
+}
+
+.stella-call-caption span {
+  display: block;
+}
+
+/* ---------- Buttons ---------- */
+
+.stella-call-actions {
+  position: absolute;
+  inset: auto 0 48px;
+  display: flex;
+  justify-content: center;
+  gap: 28px;
+  pointer-events: none;
+}
+
+.stella-call-btn {
+  width: 64px;
+  height: 64px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--text);
+  display: grid;
+  place-items: center;
+  pointer-events: auto;
+}
+
+.stella-call-btn.is-end {
+  background: #e42da4;
+  border-color: transparent;
+  color: #fff;
+}
+
+.stella-call:focus {
+  outline: none;
+}
+
+.stella-call-btn:focus-visible,
+.stella-call-mark:focus-visible {
+  outline: 2px solid #b9b8ff;
+  outline-offset: 3px;
+}
+
+/* ---------- States ---------- */
+
+/* Mute and End wait until night is behind them. */
+.stella-call-actions {
+  opacity: 0;
+  transition: opacity 250ms ease;
+}
+
+.stella-call[data-night='full'] .stella-call-actions {
+  opacity: 1;
+}
+
+.stella-call[data-phase='muted'] .stella-call-light {
+  --call-light: 0.14;
+}
+
+.stella-call[data-phase='muted'] .stella-call-hair {
+  opacity: 0.4;
+}
+
+.stella-call[data-phase='muted'] .stella-call-glow {
+  opacity: 0;
+}
+
+.stella-call[data-phase='muted'] .stella-call-star {
+  opacity: calc(var(--call-star) * 0.5);
+}
+
+.stella-call[data-phase='muted'] :is(.stella-call-halo, .stella-call-glint) {
+  opacity: calc(var(--call-star) * 0.2);
+}
+
+.stella-call[data-leaving] .stella-call-light {
+  animation: none;
+}
+
+.stella-call[data-leaving] button {
+  pointer-events: none;
+}
+
+/* ---------- Other screens ---------- */
+
+@container app (min-width: 600px) {
+  .stella-call-caption {
+    width: min(100% - 220px, 560px);
+  }
+}
+
+@container app (max-height: 720px) {
+  .stella-call {
+    --call-mark: 144px;
+  }
+
+  .stella-call-actions {
+    bottom: 32px;
+  }
+}
+
+@container app (max-height: 480px) {
+  .stella-call {
+    --call-mark: 112px;
+  }
+
+  .stella-call-caption {
+    --line: 24px;
+    font-size: 18px;
+  }
+
+  .stella-call-actions {
+    bottom: 16px;
+  }
+
+  .stella-call-btn {
+    width: 52px;
+    height: 52px;
+  }
+}
+
+/* ---------- Motion ---------- */
+
+/* Her hair holds still too. Only the brightness follows her voice, and the screen fades in all at once. */
+@media (prefers-reduced-motion: reduce) {
+  .stella-call {
+    animation: stella-call-fade 200ms ease-out;
+  }
+
+  .stella-call-light,
+  .stella-call-halo {
+    scale: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .stella-call[data-phase='thinking'] .stella-call-light {
+    animation: stella-call-glow 1.8s ease-in-out infinite;
+  }
+
+  /* One bright twinkle as the star lights. */
+  .stella-call[data-formed] .stella-call-glint {
+    animation: stella-call-arrive 1000ms ease-out;
+  }
+
+  .stella-call[data-phase='thinking'] .stella-call-glint {
+    animation: stella-call-twinkle 900ms ease-in-out infinite alternate;
+  }
+
+  .stella-call[data-phase='thinking'] .stella-call-halo {
+    animation: stella-call-pulse 900ms ease-in-out infinite alternate;
+  }
+
+  .stella-call-caption span {
+    animation: stella-call-focus 420ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+}
+
+@keyframes stella-call-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes stella-call-glow {
+  50% {
+    --call-light: 1.3;
+  }
+}
+
+@keyframes stella-call-pulse {
+  50% {
+    opacity: 0.95;
+  }
+}
+
+@keyframes stella-call-arrive {
+  0% {
+    opacity: 0;
+    transform: scale(0.3) rotate(-30deg);
+  }
+  35% {
+    opacity: 1;
+    transform: scale(1.5) rotate(0deg);
+  }
+}
+
+@keyframes stella-call-twinkle {
+  from {
+    opacity: 0.25;
+    transform: scale(0.75);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+}
+
+@keyframes stella-call-focus {
+  from {
+    opacity: 0;
+    filter: blur(8px);
+    transform: translateY(6px);
+  }
+}

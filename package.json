@@ -1,0 +1,41 @@
+{
+  "name": "spark-pulse-live",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.33.4",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -b --pretty false",
+    "gen": "node scripts/gen-api.mjs",
+    "sync": "cap sync android",
+    "build:apk": "VITE_DATA=api pnpm build && cap sync android && cd android && ./gradlew assembleDebug",
+    "build:apk:sample": "VITE_DATA=sample pnpm build && cap sync android && cd android && ./gradlew assembleDebug",
+    "render:brand": "node scripts/render-brand.mjs"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/core": "^9.2.1",
+    "openapi-fetch": "^0.17.0",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-router-dom": "^7.18.8"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.1",
+    "@types/node": "^24.0.0",
+    "@types/react": "~19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "openapi-typescript": "^7.13.0",
+    "playwright-core": "1.66.1",
+    "prettier": "^3.10.0",
+    "typescript": "~6.0.3",
+    "vite": "^8.3.8"
+  }
+}

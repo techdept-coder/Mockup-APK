@@ -1,0 +1,526 @@
+/* Analytics: the numbers behind Pulse, over time. */
+
+/* Each part stays whole. When the comparison drops to its own line, its dot falls outside the edge and is cut off. */
+.a-dates {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 14px;
+  overflow: clip;
+  margin: 4px 0 14px;
+}
+
+.a-dates span + span {
+  position: relative;
+}
+
+.a-dates span + span::before {
+  content: '·';
+  position: absolute;
+  left: -9px;
+}
+
+.a-tools {
+  margin-top: 6px;
+}
+
+.a-tools .compare-toggle > span {
+  background: color-mix(in srgb, var(--accent) 16%, var(--surface));
+}
+
+.analytics .segmented button {
+  min-height: 44px;
+}
+
+.analytics .segmented button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Categories */
+
+.a-tabs {
+  display: flex;
+  justify-content: space-between;
+  margin: 4px 0 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.a-tabs button {
+  position: relative;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.a-tabs button[aria-pressed='true'] {
+  color: var(--text);
+}
+
+.a-tabs button[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--accent);
+}
+
+.a-tabs button:focus-visible,
+.a-goal-row:focus-visible,
+.a-tools .compare-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 10px;
+}
+
+/* The chart card */
+
+.a-anchor {
+  scroll-margin-top: 8px;
+}
+
+.a-card {
+  padding: 18px 20px 20px;
+}
+
+.a-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  /* Stays put when there is no change to show. */
+  min-height: 28px;
+}
+
+.a-head h2 {
+  margin: 0;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+}
+
+.a-head .chip {
+  flex: none;
+  background: color-mix(in srgb, var(--hero-chip) 85%, transparent);
+  color: var(--hero-ink);
+}
+
+.a-value {
+  font-size: 34px;
+  line-height: 40px;
+  letter-spacing: -1px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.a-chart {
+  --gutter: 40px;
+  margin-top: 12px;
+}
+
+.a-ticks {
+  position: relative;
+  width: var(--gutter);
+  height: 116px;
+  /* Room for the goal's words when its line is at the top. */
+  margin-top: 26px;
+}
+
+.a-ticks span {
+  position: absolute;
+  left: 0;
+  transform: translateY(50%);
+  font-size: 11px;
+  line-height: 14px;
+  color: var(--hero-ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.a-plot {
+  position: relative;
+  height: 116px;
+  margin: -116px 0 0 var(--gutter);
+}
+
+.a-grid {
+  position: absolute;
+  inset-inline: 0;
+  height: 1px;
+  background: var(--hero-ink);
+  opacity: 0.16;
+}
+
+.a-cols {
+  position: absolute;
+  inset: 0;
+  display: flex;
+}
+
+.a-hit {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.a-hit:focus-visible {
+  outline: 2px solid var(--hero-ink);
+  outline-offset: 1px;
+  border-radius: 6px;
+}
+
+.a-bar,
+.a-mark,
+.a-dot {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+}
+
+.a-bar {
+  bottom: 0;
+  width: min(72%, 44px);
+  min-height: 3px;
+  border-radius: 6px 6px 2px 2px;
+  background: var(--hero-ink);
+  opacity: 0.55;
+  transition: opacity 0.18s ease-out;
+}
+
+.has-selected .a-bar {
+  opacity: 0.32;
+}
+
+.has-selected [aria-pressed='true'] .a-bar {
+  background: var(--hero-attention);
+  opacity: 1;
+}
+
+.a-line {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  stroke: var(--hero-ink);
+  stroke-width: 2.5px;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.a-line-before {
+  stroke-width: 2px;
+  stroke-dasharray: 2 5;
+  opacity: 0.75;
+}
+
+.a-dot {
+  width: 8px;
+  height: 8px;
+  margin-bottom: -4px;
+  border-radius: 50%;
+  background: var(--hero-ink);
+}
+
+[aria-pressed='true'] .a-dot {
+  width: 14px;
+  height: 14px;
+  margin-bottom: -7px;
+  background: var(--hero-attention);
+  box-shadow: 0 0 0 2px var(--hero-ink);
+}
+
+/* A dark edge keeps it readable over a bar as well as above one. */
+.a-mark,
+.a-key i {
+  width: min(88%, 52px);
+  height: 3px;
+  border-radius: 2px;
+  background: var(--hero-ink);
+  box-shadow: 0 0 0 1.5px var(--hero-to);
+}
+
+.a-mark {
+  margin-bottom: -1.5px;
+}
+
+.a-goal {
+  position: absolute;
+  inset-inline: 0;
+  border-top: 1.5px dashed var(--hero-attention);
+  pointer-events: none;
+}
+
+.a-goal span {
+  position: absolute;
+  right: 0;
+  bottom: 4px;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: var(--hero-ink);
+  color: var(--hero-to);
+  font-size: 11px;
+  line-height: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.a-goal.left span {
+  right: auto;
+  left: 0;
+}
+
+.a-goal.middle span {
+  right: 50%;
+  translate: 50% 0;
+}
+
+.a-labels {
+  display: flex;
+  height: 16px;
+  margin: 8px 0 0 var(--gutter);
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--hero-ink-muted);
+}
+
+.a-labels > span {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+}
+
+.a-labels > span > span {
+  flex: none;
+  white-space: nowrap;
+}
+
+.a-key {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.a-key i {
+  width: 16px;
+}
+
+.a-key.line i {
+  height: 0;
+  border-top: 2px dotted var(--hero-ink);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.a-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.a-actions .btn {
+  flex: 1 1 auto;
+  width: auto;
+  min-height: 44px;
+  padding: 0 14px;
+  gap: 6px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.a-ask {
+  background: var(--hero-ink);
+  color: var(--hero-to);
+}
+
+.a-more {
+  background: color-mix(in srgb, var(--hero-chip) 85%, transparent);
+  color: inherit;
+}
+
+.a-card button:focus-visible {
+  outline-color: var(--hero-ink);
+}
+
+/* The breakdown */
+
+.a-actions .collapse {
+  flex-basis: 100%;
+  margin-top: -8px;
+}
+
+.a-splits {
+  display: flex;
+  gap: 20px;
+  padding-top: 8px;
+  font-size: 14px;
+  line-height: 44px;
+  font-weight: 600;
+}
+
+.a-splits button {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--hero-ink-muted);
+  font: inherit;
+}
+
+.a-splits button[aria-pressed='true'] {
+  color: var(--hero-ink);
+  text-decoration: underline 2px;
+  text-underline-offset: 6px;
+}
+
+.a-rows {
+  display: grid;
+  gap: 12px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+  line-height: 18px;
+}
+
+.a-rows li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(64px, auto);
+  gap: 5px 10px;
+}
+
+.a-rows strong {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.a-rows i {
+  grid-column: 1 / -1;
+  height: 4px;
+  min-width: 4px;
+  border-radius: 4px;
+  background: var(--hero-ink);
+  opacity: 0.55;
+}
+
+/* Goal progress */
+
+.analytics .card {
+  margin: 14px 0 0;
+  padding: 16px 0 8px;
+}
+
+.a-goals-title {
+  margin: 0 0 4px;
+  padding: 0 20px;
+}
+
+.a-goal-row {
+  width: calc(100% - 16px);
+  min-height: 44px;
+  margin: 0 8px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  display: grid;
+  gap: 6px;
+}
+
+/* The one in the chart. */
+.a-goal-row[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+}
+
+.a-goal-line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.a-goal-row .track {
+  display: block;
+}
+
+/* Filters */
+
+.filter-group {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.filter-group legend {
+  padding: 0 0 8px;
+}
+
+.filter-group label {
+  position: relative;
+}
+
+.filter-group input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.filter-group span {
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.filter-group input:checked + span {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  background: var(--accent-soft);
+}
+
+.filter-group input:focus-visible + span {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.filter-actions {
+  display: flex;
+  gap: 8px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .a-bar {
+    transform-origin: bottom;
+    animation: insight-rise 0.6s var(--ease-out);
+  }
+
+  .a-line,
+  .a-dot {
+    animation: insight-appear 0.6s ease-out;
+  }
+}
