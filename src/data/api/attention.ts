@@ -45,9 +45,14 @@ function moversOf(detail: AttentionDetail, working: boolean): CauseMover[] {
   }));
 }
 
-function barsOf(detail: AttentionDetail, each: AttentionBrief['each']): AttentionPoint[] {
-  const label = each === 'day' ? formatDayLabel : formatWeekLabel;
-  return detail.trend.map(({ start, end, value }) => ({ start, end, label: label(start), name: formatSpan(start, end), value, amounts: null }));
+type Point = AttentionDetail['trend'][number] & { expected?: boolean; comparison?: { start: string; end: string; value: number | null } };
+
+/** One day picked gets two bars, the day it's compared with and then itself, as on the sample card. */
+function barsOf(detail: AttentionDetail, view: AttentionView): AttentionPoint[] {
+  const label = view.each === 'day' ? formatDayLabel : formatWeekLabel;
+  const points = detail.trend as Point[];
+  const rows: Point[] = view.oneDay && points.length === 1 && points[0]!.comparison ? [points[0]!.comparison, points[0]!] : points;
+  return rows.map(({ start, end, value, expected }) => ({ start, end, label: label(start), name: formatSpan(start, end), value, amounts: null, ...(expected ? { expected } : {}) }));
 }
 
 /** The week's open quest for this number, which is the step the API already suggests. */
@@ -101,7 +106,7 @@ export function liveAttention(
     const cause = lead ? (isWorking ? `Led by ${firstNameOf(lead.label)}` : `Review with ${firstNameOf(lead.label)}`) : 'Ask Stella what’s behind it';
     return {
       ...line,
-      trend: barsOf(detail, view.each),
+      trend: barsOf(detail, view),
       oneDay: view.oneDay,
       cause,
       causeAmounts: lead ? lead.now : null,

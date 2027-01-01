@@ -3,7 +3,7 @@ import type { StellaReply } from '../mock/stella';
 import type { StellaChat, StellaChatSummary } from '../mock/stellaChats';
 import type { NewAbsence } from '../mock/timeOffChat';
 import type { LiveAccount } from './api/account';
-import type { CompareQuery } from './api/kpis';
+import type { CompareQuery, DatesLabels } from './api/kpis';
 
 /**
  * Everything the app reads from or writes to a salon's real records. `VITE_DATA=api` uses the Salon Pulse API
@@ -15,7 +15,7 @@ export interface DataSource {
   signOut(): Promise<void>;
   forgotPassword(email: string): Promise<void>;
   loadAccount(): Promise<LiveAccount>;
-  loadDashboard(salonId: string, branchId: string | undefined, granularity: Granularity, dates?: CompareQuery): Promise<Dashboard>;
+  loadDashboard(salonId: string, branchId: string | undefined, granularity: Granularity, dates?: CompareQuery, labels?: DatesLabels): Promise<Dashboard>;
   loadKpi(key: KpiKey, branchId: string | undefined, granularity: Granularity): Promise<KpiBreakdownData>;
   loadAbsences(salonId: string, branchId: string | undefined): Promise<Absence[]>;
   createAbsence(item: NewAbsence, salonId: string, fromStella?: boolean): Promise<Absence>;

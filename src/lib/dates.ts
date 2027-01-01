@@ -13,8 +13,8 @@ const SAMPLE_RANGE_OPTIONS: ReadonlyArray<{ value: DateRangeKey; label: string }
 ];
 
 /**
- * The live API measures whole weeks, four weeks and twelve weeks. Today, Yesterday and This week, and any comparison
- * with last year, are worked out on the phone from visits and tickets, which only stays quick over a few months.
+ * Salon Pulse measures any dates, but Team's rankings are worked out on the phone from visits and tickets for anything
+ * but whole weeks against the period before, which only stays quick over a few months.
  */
 const LIVE_RANGE_OPTIONS: ReadonlyArray<{ value: DateRangeKey; label: string }> = [
   { value: 'TODAY', label: 'Today' },
@@ -27,8 +27,7 @@ const LIVE_RANGE_OPTIONS: ReadonlyArray<{ value: DateRangeKey; label: string }> 
 
 export const DATE_RANGE_OPTIONS = DATA_MODE === 'api' ? LIVE_RANGE_OPTIONS : SAMPLE_RANGE_OPTIONS;
 
-/** Live opens on the last whole week, which Salon Pulse measures itself, rather than one worked out on the phone. */
-export const DEFAULT_PULSE_RANGE: DateRangeSelection = { key: DATA_MODE === 'api' ? 'LAST_WEEK' : 'THIS_WEEK' };
+export const DEFAULT_PULSE_RANGE: DateRangeSelection = { key: 'THIS_WEEK' };
 
 /** Team opens on the last finished week, so nobody is judged on a week still under way. */
 export const DEFAULT_TEAM_RANGE: DateRangeSelection = { key: 'LAST_WEEK' };

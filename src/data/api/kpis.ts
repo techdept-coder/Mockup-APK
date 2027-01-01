@@ -1,6 +1,7 @@
 import { api, dataOf } from '../../api/backend';
 import type { Schemas } from '../../api/client';
-import type { CompareTo, Dashboard, DateRangeKey, DateRangeSelection, Granularity, KpiBreakdownData, KpiUnit, PulseKpi, RevenueBar } from '../../lib/types';
+import { formatDayLabel, formatDayNumber, formatMonthLabel, formatWeekLabel } from '../../lib/dates';
+import type { ChartGrain, CompareTo, Dashboard, DateRangeKey, DateRangeSelection, Granularity, KpiBreakdownData, KpiUnit, PulseKpi, RevenueBar } from '../../lib/types';
 
 const UNITS: Record<Schemas['KpiEntryDto']['unit'], KpiUnit> = { CURRENCY: 'currency', PERCENT: 'percent', COUNT: 'count' };
 
@@ -25,13 +26,14 @@ export function granularityFor(range: DateRangeSelection): Granularity {
 }
 
 /**
- * Set once `/kpis/dashboard`, `/kpis/{key}` and `/stylists/rankings` take `from`, `to` and `compareTo`
- * (docs/api-request-compare.md). Until then only whole weeks against the period before come from the API, and the
- * rest is worked out on the phone from visits and tickets.
+ * Which endpoints take `from`, `to` and `compareTo` (docs/api-request-compare.md). Where one doesn't, only whole weeks
+ * against the period before come from the API, and the rest is worked out on the phone from visits and tickets.
  */
-export const API_SUPPORTS_COMPARE = false;
+export const API_COMPARE = { kpis: true, rankings: false };
 
-/** The dates and comparison to send the API once it takes them. */
+type Endpoints = keyof typeof API_COMPARE;
+
+/** The dates and comparison to send the API. `to` can be in the future: the API counts only the days so far. */
 export interface CompareQuery {
   from: string;
   to: string;
@@ -40,13 +42,41 @@ export interface CompareQuery {
 
 const API_RANGES = new Set<DateRangeKey>(['LAST_WEEK', 'LAST_MONTH', 'LAST_QUARTER']);
 
-export function apiCanAnswer(range: DateRangeSelection, compareTo: CompareTo): boolean {
-  return API_SUPPORTS_COMPARE || (API_RANGES.has(range.key) && compareTo === 'PREVIOUS');
+export function apiCanAnswer(range: DateRangeSelection, compareTo: CompareTo, endpoints: Endpoints = 'kpis'): boolean {
+  return API_COMPARE[endpoints] || (API_RANGES.has(range.key) && compareTo === 'PREVIOUS');
 }
 
-/** Extra query parameters for the API, sent only once it takes them. */
-export function compareQuery(dates?: CompareQuery): Partial<CompareQuery> {
-  return API_SUPPORTS_COMPARE && dates ? dates : {};
+/** The query that picks the dates: `from`, `to` and `compareTo` where the endpoint takes them, or else `granularity`. */
+export function datesQuery(granularity: Granularity, dates: CompareQuery | undefined, endpoints: Endpoints = 'kpis'): { granularity?: Granularity } & Partial<CompareQuery> {
+  return API_COMPARE[endpoints] && dates ? dates : { granularity };
+}
+
+/** What the dated endpoints add to a period, a trend point and a KPI. Not yet in `openapi.json`, whose docs need a login. */
+interface DatedPeriod {
+  countedEnd?: string;
+  days?: number;
+  grain?: 'DAY' | 'WEEK' | 'MONTH';
+}
+
+interface DatedComparison {
+  start: string;
+  end: string;
+  compareTo: CompareTo;
+  label: string;
+}
+
+interface DatedPoint {
+  start: string;
+  end: string;
+  value: number | null;
+  expected?: boolean;
+  comparison?: { start: string; end: string; value: number | null };
+}
+
+/** How the screen names the dates and what they're measured against: "This week", "Last week". */
+export interface DatesLabels {
+  label: string;
+  comparisonLabel: string;
 }
 
 export const PERIOD_LABELS: Record<Granularity, string> = { WEEK: 'Last week', FOUR_WEEKS: 'Last 4 weeks', TWELVE_WEEKS: 'Last 12 weeks' };
@@ -68,12 +98,25 @@ export function kpiOf(entry: Schemas['KpiEntryDto']): PulseKpi {
   };
 }
 
-export async function loadDashboard(salonId: string, branchId: string | undefined, granularity: Granularity, dates?: CompareQuery): Promise<Dashboard> {
-  const data = await dataOf(api.GET('/api/v1/kpis/dashboard', { params: { query: { granularity, branchId, ...compareQuery(dates) } } }));
+export async function loadDashboard(salonId: string, branchId: string | undefined, granularity: Granularity, dates?: CompareQuery, labels?: DatesLabels): Promise<Dashboard> {
+  const data = await dataOf(api.GET('/api/v1/kpis/dashboard', { params: { query: { branchId, ...datesQuery(granularity, dates) } } }));
+  const period = data.period as typeof data.period & DatedPeriod;
+  const comparison = (data as { comparison?: DatedComparison }).comparison;
+  if (comparison && labels) {
+    return {
+      salonId,
+      currency: data.currency,
+      // Stella's headline reads the label into a sentence ("Revenue rose 4% this week"), so it is the chip's name.
+      period: { start: period.start, end: period.countedEnd ?? period.end, granularity: period.granularity, label: labels.label },
+      comparisonLabel: labels.comparisonLabel,
+      comparison: { start: comparison.start, end: comparison.end, label: labels.comparisonLabel, compareTo: comparison.compareTo },
+      kpis: data.kpis.map(kpiOf),
+      attention: data.attention,
+    };
+  }
   return {
     salonId,
     currency: data.currency,
-    // Stella's headline reads the label into a sentence ("Revenue fell 12% last week"); the dates show beside it.
     period: { ...data.period, label: PERIOD_LABELS[data.period.granularity] },
     comparisonLabel: COMPARISON_LABELS[data.period.granularity],
     kpis: data.kpis.map(kpiOf),
@@ -93,10 +136,51 @@ export type KpiDetail = Schemas['KpiDetailDto'];
 
 /** `/kpis/{key}` as the API sends it, with each stylist's goal and the weekly report's "What this means". */
 export function loadKpiDetail(key: PulseKpi['key'], branchId: string | undefined, granularity: Granularity, dates?: CompareQuery): Promise<KpiDetail> {
-  return dataOf(api.GET('/api/v1/kpis/{key}', { params: { path: { key }, query: { granularity, branchId, periods: 8, ...compareQuery(dates) } } }));
+  const query = API_COMPARE.kpis && dates ? { branchId, ...dates } : { granularity, branchId, periods: 8 };
+  return dataOf(api.GET('/api/v1/kpis/{key}', { params: { path: { key }, query } }));
 }
 
-export function breakdownOf(data: KpiDetail, granularity: Granularity): KpiBreakdownData {
+const GRAINS: Record<NonNullable<DatedPeriod['grain']>, Exclude<ChartGrain, 'none'>> = { DAY: 'day', WEEK: 'week', MONTH: 'month' };
+
+function barLabel(start: string, grain: Exclude<ChartGrain, 'none'>, days: number): string {
+  if (grain === 'month') return formatMonthLabel(start);
+  if (grain === 'week') return formatWeekLabel(start);
+  return days <= 7 ? formatDayLabel(start) : formatDayNumber(start);
+}
+
+/** `/kpis/{key}` for chosen dates: a bar for each day, week or month, each beside the matching part of the comparison. */
+function datedBreakdownOf(data: KpiDetail, comparison: DatedComparison, labels: DatesLabels): KpiBreakdownData {
+  const period = data.period as KpiDetail['period'] & DatedPeriod;
+  const days = period.days ?? 7;
+  const grain: ChartGrain = days <= 1 ? 'none' : GRAINS[period.grain ?? 'DAY'];
+  const bars: RevenueBar[] =
+    grain === 'none'
+      ? []
+      : (data.trend as DatedPoint[])
+          .filter((point) => point.value !== null)
+          .map((point) => ({
+            key: point.start,
+            start: point.start,
+            end: point.end,
+            label: barLabel(point.start, grain, days),
+            value: point.value!,
+            grain,
+            ...(point.expected ? { expected: true } : {}),
+            ...(point.comparison && point.comparison.value !== null ? { compare: { start: point.comparison.start, end: point.comparison.end, value: point.comparison.value } } : {}),
+          }));
+  return {
+    ...breakdownOf(data, period.granularity),
+    start: period.start,
+    end: period.countedEnd ?? period.end,
+    comparison: { start: comparison.start, end: comparison.end, label: labels.comparisonLabel, compareTo: comparison.compareTo },
+    bars,
+    grain,
+  };
+}
+
+export function breakdownOf(data: KpiDetail, granularity: Granularity, labels?: DatesLabels): KpiBreakdownData {
+  const comparison = (data as { comparison?: DatedComparison }).comparison;
+  if (comparison && labels) return datedBreakdownOf(data, comparison, labels);
   const key = data.key;
   const bars: RevenueBar[] = data.trend
     .filter((point) => point.value !== null)

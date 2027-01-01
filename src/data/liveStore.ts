@@ -1,4 +1,4 @@
-import { DATE_RANGE_OPTIONS, chartGrainFor, compareText, resolveRange } from '../lib/dates';
+import { DATE_RANGE_OPTIONS, chartGrainFor, compareText, comparisonWindow, dayCount, resolveRange } from '../lib/dates';
 import { DEFAULT_NOTIFICATIONS } from '../lib/notifications';
 import type { Absence, CompareTo, DashboardPreference, DateRangeSelection, Goal, Granularity, KpiKey, ReportDetail, Salon, Stylist, StylistReport } from '../lib/types';
 import { mockAlerts } from '../mock/alerts';
@@ -15,7 +15,7 @@ import { apiSource } from './api';
 import { branchOf, type LiveAccount } from './api/account';
 import { liveAttention } from './api/attention';
 import { computedBreakdown, computedDashboard, computedDayKpis, computedDetail, computedRankings, loadRecords, type Records, type RecordsFor } from './api/computed';
-import { apiCanAnswer, breakdownOf, focusOf, granularityFor, loadKpiDetail, type CompareQuery, type KpiDetail } from './api/kpis';
+import { API_COMPARE, apiCanAnswer, breakdownOf, focusOf, granularityFor, loadKpiDetail, type CompareQuery, type DatesLabels, type KpiDetail } from './api/kpis';
 import { loadReport, loadReports } from './api/reports';
 import { loadRankings, loadStylistReport, type Rankings } from './api/team';
 import type { Live } from './live';
@@ -55,10 +55,18 @@ export function liveStore({ live, account, state, canNote, sampleSalon }: Contex
   const teamWindow = resolveRange(teamRange);
   // Whether Salon Pulse measures these dates and comparison itself, or the phone works them out from visits and tickets.
   const pulseFromApi = apiCanAnswer(pulseRange, compareTo);
-  const teamFromApi = apiCanAnswer(teamRange, teamCompareTo);
+  const teamFromApi = apiCanAnswer(teamRange, teamCompareTo, 'rankings');
   const pulseDates: CompareQuery = { from: pulseWindow.start, to: pulseWindow.end, compareTo };
   const teamDates: CompareQuery = { from: teamWindow.start, to: teamWindow.end, compareTo: teamCompareTo };
-  const datesKey = (dates: CompareQuery) => `${dates.from}|${dates.to}|${dates.compareTo}`;
+  const pulseLabels: DatesLabels = { label: pulseWindow.label, comparisonLabel: comparisonWindow(pulseWindow, compareTo).comparisonLabel };
+  const teamLabels: DatesLabels = { label: teamWindow.label, comparisonLabel: comparisonWindow(teamWindow, teamCompareTo).comparisonLabel };
+  /** A day, week or month picked on a chart, measured on its own against the matching one. */
+  const focusOn = (focus: { start: string; end: string }): { dates: CompareQuery; labels: DatesLabels } => {
+    const days = dayCount(focus.start, focus.end);
+    const window = { ...focus, label: pulseWindow.label, comparisonLabel: days === 1 ? 'Day before' : 'Previous period', days };
+    return { dates: { from: focus.start, to: focus.end, compareTo }, labels: { label: pulseWindow.label, comparisonLabel: comparisonWindow(window, compareTo).comparisonLabel } };
+  };
+  const datesKey = (dates: CompareQuery, labels?: DatesLabels) => `${dates.from}|${dates.to}|${dates.compareTo}|${labels?.label ?? ''}`;
   // Nothing to ask the API for before sign-in, and no sample salon stands in for a real one.
   if (!account) return { session: null, salonsForUser: [], activeSalon: null, pulseRange, teamRange };
   const branch = (salon: Salon) => branchOf(salon, account);
@@ -72,28 +80,28 @@ export function liveStore({ live, account, state, canNote, sampleSalon }: Contex
   }));
   const activeSalon = salonsForUser.find((salon) => salon.id === state.activeSalonId) ?? salonsForUser[0] ?? null;
 
-  const dashboardFor = (salon: Salon, grain = pulseGrain, dates = pulseDates) =>
-    live.read<Dashboard>(`dash|${salon.id}|${grain}|${datesKey(dates)}`, () => apiSource.loadDashboard(salon.id, branch(salon), grain, dates)) ?? null;
-  const detailFor = (salon: Salon, key: KpiKey) =>
-    live.read<KpiDetail>(`kpi|${salon.id}|${key}|${pulseGrain}|${datesKey(pulseDates)}`, () => loadKpiDetail(key, branch(salon), pulseGrain, pulseDates)) ?? null;
+  const dashboardFor = (salon: Salon, grain = pulseGrain, dates = pulseDates, labels = pulseLabels) =>
+    live.read<Dashboard>(`dash|${salon.id}|${grain}|${datesKey(dates, labels)}`, () => apiSource.loadDashboard(salon.id, branch(salon), grain, dates, labels)) ?? null;
+  const detailFor = (salon: Salon, key: KpiKey, dates = pulseDates) =>
+    live.read<KpiDetail>(`kpi|${salon.id}|${key}|${pulseGrain}|${datesKey(dates)}`, () => loadKpiDetail(key, branch(salon), pulseGrain, dates)) ?? null;
   /** Every ticket and visit between two dates, shared by Pulse, Needs attention and Team. */
   const recordsFor =
     (salon: Salon): RecordsFor =>
     (start, end) =>
       live.read<Records>(`recs|${salon.id}|${start}|${end}`, () => loadRecords(branch(salon), start, end)) ?? null;
   const pulseFor = (salon: Salon) => (pulseFromApi ? dashboardFor(salon) : computedDashboard(salon, pulseWindow, compareTo, recordsFor(salon)));
-  const kpiFor = (salon: Salon, key: KpiKey): KpiBreakdownData | null => {
-    const detail = detailFor(salon, key);
+  const kpiFor = (salon: Salon, key: KpiKey, dates = pulseDates, labels = pulseLabels): KpiBreakdownData | null => {
+    const detail = detailFor(salon, key, dates);
     if (!detail) return null;
     const known = breakdowns.get(detail);
     if (known) return known;
-    const made = breakdownOf(detail, pulseGrain);
+    const made = breakdownOf(detail, pulseGrain, labels);
     breakdowns.set(detail, made);
     return made;
   };
   const rankingsFor = (salon: Salon): Rankings | null => {
     if (!teamFromApi) return computedRankings(salon, teamWindow, teamCompareTo, recordsFor(salon));
-    const dashboard = dashboardFor(salon, teamGrain, teamDates);
+    const dashboard = dashboardFor(salon, teamGrain, teamDates, teamLabels);
     if (!dashboard) return null;
     const previous = dashboard.kpis.find((kpi) => kpi.key === 'REVENUE')?.previousValue ?? null;
     return live.read<Rankings>(`rank|${salon.id}|${teamGrain}|${datesKey(teamDates)}`, () => loadRankings(branch(salon), teamGrain, previous, teamDates)) ?? null;
@@ -153,11 +161,22 @@ export function liveStore({ live, account, state, canNote, sampleSalon }: Contex
     kpiBreakdown: (key, focus) => {
       if (!activeSalon) return null;
       if (!pulseFromApi) return computedBreakdown(activeSalon, key, pulseWindow, pulseRange.key, compareTo, recordsFor(activeSalon), focus);
+      if (focus && API_COMPARE.kpis) {
+        const { dates, labels } = focusOn(focus);
+        return kpiFor(activeSalon, key, dates, labels);
+      }
       const data = kpiFor(activeSalon, key);
       return data && focus ? focusOf(data, focus) : data;
     },
     revenueBreakdown: () => null,
-    dayKpis: (day) => (activeSalon && !pulseFromApi ? computedDayKpis(activeSalon, day, compareTo, recordsFor(activeSalon)) : null),
+    dayKpis: (day) => {
+      if (!activeSalon) return null;
+      if (!pulseFromApi) return computedDayKpis(activeSalon, day, compareTo, recordsFor(activeSalon));
+      if (!API_COMPARE.kpis) return null;
+      const { dates, labels } = focusOn({ start: day, end: day });
+      const data = dashboardFor(activeSalon, pulseGrain, dates, labels);
+      return data ? { kpis: data.kpis, comparisonLabel: labels.comparisonLabel } : null;
+    },
     stellaHeadline: () => {
       const data = activeSalon ? pulseFor(activeSalon) : null;
       return data ? mockStellaHeadline(data) : null;
@@ -165,9 +184,12 @@ export function liveStore({ live, account, state, canNote, sampleSalon }: Contex
     attention: () => {
       const data = activeSalon ? pulseFor(activeSalon) : null;
       if (!activeSalon || !data) return null;
-      if (pulseFromApi) return liveAttention(data, { against: AGAINST[pulseGrain], each: 'week', oneDay: false }, (key) => detailFor(activeSalon, key), quests);
       const grain = chartGrainFor(pulseWindow, pulseRange.key);
       const view = { against: compareText(pulseWindow, compareTo), each: grain === 'none' ? ('day' as const) : grain, oneDay: grain === 'none' };
+      if (pulseFromApi) {
+        const apiView = API_COMPARE.kpis ? view : { against: AGAINST[pulseGrain], each: 'week' as const, oneDay: false };
+        return liveAttention(data, apiView, (key) => detailFor(activeSalon, key), quests);
+      }
       const kpiOf = (key: KpiKey) => data.kpis.find((kpi) => kpi.key === key);
       return liveAttention(data, view, (key) => computedDetail(activeSalon, kpiOf(key)!, pulseWindow, pulseRange.key, compareTo, recordsFor(activeSalon)), quests);
     },

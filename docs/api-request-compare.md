@@ -1,5 +1,17 @@
 # Request: any dates and last-year comparisons on the KPI endpoints
 
+## Status
+
+- **Done:** `/kpis/dashboard` and `/kpis/{key}` take `from`, `to` and `compareTo`. They return `comparison`,
+  `period.countedEnd` and `period.grain`, plus daily or weekly `trend` points with `expected` and `comparison`. Pulse
+  uses them for every chip and comparison (`API_COMPARE.kpis` in `src/data/api/kpis.ts`).
+- **Still needed:** `/stylists/rankings` answers 400 ("property from should not exist"). Until it takes the same three
+  parameters, Team works out anything but whole weeks against the period before from `/tickets` and `/visits`, without
+  utilisation. Set `API_COMPARE.rankings` once it ships.
+- **Also useful:** `/stylists/{id}/report` with the same parameters, so a stylist's report follows Team's dates.
+- **Schema:** `/api/docs-json` is now behind a login, so `src/api/openapi.json` doesn't have the new fields yet. The
+  app types them by hand in `kpis.ts`.
+
 ## Why
 
 The app lets an owner pick Today, Yesterday, This week, Last week, Last 4 weeks or Last 12 weeks. It can compare each
