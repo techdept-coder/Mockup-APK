@@ -695,7 +695,8 @@ function SalesKpiBreakdownBody({
       <CategoryView
         view={view}
         items={pieSlices}
-        hasRecords={baseTransactions.length > 0}
+        // The live API sends each stylist's total without the bills behind it.
+        hasRecords={baseTransactions.length > 0 || breakdown.stylists.length > 0}
         empty="Nothing sold in this range."
         centerValue={centerValue}
         centerLabel={centerLabel}

@@ -1,3 +1,4 @@
+import { DATA_MODE } from '../api/config';
 import { COMPARE_OPTIONS, compareText, soFar } from '../lib/dates';
 import { formatPeriod } from '../lib/format';
 import type { CompareTo, DateWindow } from '../lib/types';
@@ -17,6 +18,8 @@ export function CompareControl({
   /** The Dev mode section this belongs to. */
   'data-dev'?: string;
 }) {
+  // The live API always compares with the period before, so there is nothing to choose.
+  if (DATA_MODE === 'api') return null;
   const text = compareText(range, value);
   const current = COMPARE_OPTIONS.find((option) => option.value === value)?.label;
   return (

@@ -15,9 +15,6 @@ const LIVE_API = 'https://pulse-api.sparkprosalon.com';
  */
 export const API_BASE_URL = import.meta.env.VITE_API_URL ?? (import.meta.env.DEV ? '' : LIVE_API);
 
-/** Where the Vite dev proxy forwards `/api`. */
-export const API_PROXY_TARGET = LIVE_API;
-
 /** Every path is under this prefix. */
 export const API_PREFIX = '/api/v1';
 

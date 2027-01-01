@@ -91,7 +91,7 @@ const DEMO_THINKING_MS = 900;
 /** With `demo`, types and asks the first suggestion by itself, for the preview on the welcome page. */
 export function StellaScreen({ demo = false }: { demo?: boolean }) {
   const [params] = useSearchParams();
-  const { session, activeSalon, contextForSalon, pulseDashboard, pulseRange, compareTo, teamRange, teamCompareTo, analytics, stellaAsk, stellaSuggestions, noteTimeOff, answerEmptyDay } = useStore();
+  const { live, session, activeSalon, contextForSalon, pulseDashboard, pulseRange, compareTo, teamRange, teamCompareTo, analytics, stellaAsk, stellaAnswer, stellaSuggestions, noteTimeOff, answerEmptyDay } = useStore();
   const data = pulseDashboard();
   const kpiParam = params.get('kpi');
   const dayParam = params.get('day');
@@ -108,7 +108,8 @@ export function StellaScreen({ demo = false }: { demo?: boolean }) {
     [kpiParam, dayParam, stylistParam, params],
   );
   // Finding what needs the owner reads every record, so not on every letter typed.
-  const suggestions = useMemo(() => stellaSuggestions(context), [context, activeSalon, pulseRange, compareTo, teamRange, teamCompareTo, analytics]);
+  // Live suggestions arrive after the first draw, so finishing a load counts as a change too.
+  const suggestions = useMemo(() => stellaSuggestions(context), [context, activeSalon, pulseRange, compareTo, teamRange, teamCompareTo, analytics, live?.loading]);
   const [draft, setDraft] = useState('');
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [pending, setPending] = useState<string | null>(null);
@@ -158,8 +159,12 @@ export function StellaScreen({ demo = false }: { demo?: boolean }) {
 
   useEffect(() => {
     if (pending === null) return;
-    const timer = window.setTimeout(() => {
-      const reply = stellaAsk(pending, { ...context, waiting: messages.at(-2)?.draft });
+    let current = true;
+    const thinkFor = Date.now() + (demo ? DEMO_THINKING_MS : THINKING_MS);
+    void stellaAnswer(pending, { ...context, waiting: messages.at(-2)?.draft }).then(async (reply) => {
+      const wait = thinkFor - Date.now();
+      if (wait > 0) await new Promise((resolve) => window.setTimeout(resolve, wait));
+      if (!current) return;
       setMessages((prev) => [
         ...prev,
         {
@@ -174,8 +179,10 @@ export function StellaScreen({ demo = false }: { demo?: boolean }) {
         },
       ]);
       setPending(null);
-    }, demo ? DEMO_THINKING_MS : THINKING_MS);
-    return () => window.clearTimeout(timer);
+    });
+    return () => {
+      current = false;
+    };
     // One answer per question, whatever else re-renders while she thinks.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pending]);

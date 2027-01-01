@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 
 import { ContactActions } from '../components/ContactActions';
 import { Icons } from '../components/Icons';
+import { SampleBadge } from '../components/LiveStatus';
 import { Card, ScreenHeader } from '../components/ui';
 import { NOTIFICATION_TYPES } from '../lib/notifications';
 import { canAddQuests } from '../lib/roles';
@@ -112,6 +113,7 @@ export function AlertsScreen() {
         onBack={() => navigate('/dashboard')}
         action={{ label: 'Settings', onClick: () => navigate('/customise/notifications') }}
       />
+      <SampleBadge what="Sample alerts" />
       {alerts.map((alert) => (
         <AlertCard key={alert.id} alert={alert} isNew={newIds.has(alert.id)} />
       ))}

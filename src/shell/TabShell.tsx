@@ -2,7 +2,9 @@ import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { Link, Navigate, Outlet, useLocation, useNavigate, useNavigationType, useOutletContext } from 'react-router-dom';
 
 import { AppHeader } from '../components/AppHeader';
+import { HairLoader } from '../components/HairLoader';
 import { Icons } from '../components/Icons';
+import { CheckingSession, LiveBanner } from '../components/LiveStatus';
 import { StellaStar } from '../components/StellaStar';
 import { prefersReducedMotion } from '../lib/motion';
 import { useStore } from '../mock/store';
@@ -82,7 +84,7 @@ export function useCalendar(): ShellContext {
 }
 
 export function TabShell() {
-  const { session, activeSalon } = useStore();
+  const { live, session, activeSalon, pulseDashboard } = useStore();
   const location = useLocation();
   const navigate = useNavigate();
   const screenRef = useRef<HTMLDivElement | null>(null);
@@ -107,7 +109,10 @@ export function TabShell() {
 
   useScreenTransition(screenRef);
 
+  if (live?.checking) return <CheckingSession />;
   if (!session) return <Navigate to="/sign-in" replace />;
+  // Every tab reads the salon's numbers, so they come first. A failure shows the banner instead.
+  const waiting = Boolean(live && activeSalon && activeSalon.syncStatus !== 'not_connected' && !pulseDashboard() && !live.error);
   // The first-time setup steps come before there is anything to move between.
   if (session.isOnboarding) return <Navigate to="/setup" replace />;
 
@@ -124,12 +129,13 @@ export function TabShell() {
           navigate('/dashboard');
         }}
       />
+      <LiveBanner />
       {location.pathname.startsWith('/connect-phorest') ? (
         <Outlet key={activeSalon?.id} context={context} />
       ) : (
         <div className="screen screen-pad-bottom" ref={screenRef}>
           {/* A new location starts each page fresh, so nothing typed or asked carries over. */}
-          <Outlet key={activeSalon?.id} context={context} />
+          {waiting ? <HairLoader label="Loading your numbers…" /> : <Outlet key={activeSalon?.id} context={context} />}
         </div>
       )}
       <nav className="tabbar-wrap" data-dev="shell.tabs" aria-label="Main">

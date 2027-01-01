@@ -7,6 +7,7 @@ import { Collapse } from '../components/Collapse';
 import { Icons } from '../components/Icons';
 import { NoNumbersYet } from '../components/PulseNotices';
 import { StellaStar } from '../components/StellaStar';
+import { SampleBadge } from '../components/LiveStatus';
 import { Button, Card, ScreenHeader } from '../components/ui';
 import { formatSpan } from '../lib/dates';
 import { formatDayMonth } from '../lib/format';
@@ -53,6 +54,7 @@ export function BpmScreen() {
   return (
     <div className="wide bpm-page">
       <ScreenHeader title="Pulse breakdown" subtitle={isScored(found) ? formatSpan(found.now.start, found.now.end) : undefined} onBack={back} />
+      <SampleBadge />
       {isScored(found) ? <Breakdown key={activeSalon.id} bpm={found} /> : <NotYet pending={found} />}
     </div>
   );

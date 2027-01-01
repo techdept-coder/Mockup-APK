@@ -8,6 +8,10 @@ import {
   type ReactNode,
 } from 'react';
 
+import { DATA_MODE } from '../api/config';
+import { toUserMessage } from '../api/errors';
+import { useLive } from '../data/live';
+import { endConversation, liveStore } from '../data/liveStore';
 import { DEFAULT_PULSE_RANGE, DEFAULT_TEAM_RANGE, addDays, dayCount, periodWords, resolveRange, startOfWeek, utcToday } from '../lib/dates';
 import { localToday } from '../lib/trial';
 import { DEFAULT_NOTIFICATIONS } from '../lib/notifications';
@@ -41,6 +45,7 @@ import type {
   OwnerNote,
   SalonSetup,
   ShareLink,
+  Stylist,
   StylistReport,
   UiMode,
   User,
@@ -111,7 +116,7 @@ import { absenceFrom, answerWhoWasAway, denyTimeOff, habitAnswer, howToNote, not
 
 const STORAGE_KEY = 'salon-pulse-web-prototype-v2';
 
-interface Persisted {
+export interface Persisted {
   session: SessionState | null;
   activeSalonId: string | null;
   quests: QuestWeek[];
@@ -317,12 +322,15 @@ function newShareCode(links: ShareLink[]): string {
   }
 }
 
-interface StoreValue extends Persisted {
+export interface StoreValue extends Persisted {
+  /** Set with `VITE_DATA=api`: what the live API is still loading, or what failed. */
+  live: { checking: boolean; loading: boolean; error: string | null; retry: () => void } | null;
   salonsForUser: Salon[];
   activeSalon: Salon | null;
-  signIn: (email: string) => void;
-  /** False when the email already has an account here. */
-  signUp: (name: string, email: string) => boolean;
+  /** Gives back why it failed, or null once signed in. The sample accounts take any password. */
+  signIn: (email: string, password: string) => Promise<string | null>;
+  /** Gives back why it failed, such as the email already having an account, or null once signed up. */
+  signUp: (name: string, email: string, password: string, salonName: string) => Promise<string | null>;
   /** Who an email signs in as. */
   userFor: (email: string) => User;
   signOut: () => void;
@@ -357,6 +365,12 @@ interface StoreValue extends Persisted {
   stellaKpiRead: (key: KpiKey, focus?: { start: string; end: string } | null, periodLabel?: string) => StellaKpiRead | null;
   stellaSuggestions: (context?: StellaAskContext) => string[];
   stellaAsk: (question: string, context?: StellaAskContext) => StellaReply | null;
+  /** The same answer, for the chat. With the live API she can take a while. */
+  stellaAnswer: (question: string, context?: StellaAskContext) => Promise<StellaReply | null>;
+  /** The active salon's stylists. */
+  stylists: () => Stylist[];
+  /** The salon Analytics reads. With the live API it is the sample salon, since the API has no analytics. */
+  analyticsSalon: Salon | null;
   questWeek: QuestWeek | null;
   setQuestStatus: (id: string, status: Quest['status']) => void;
   /** `kpi` is the number it helps. Without it, the words decide. */
@@ -465,6 +479,8 @@ export function StoreProvider({ children, sample }: { children: ReactNode; sampl
   const [own, setState] = useState<Persisted>(() => (sample ? defaults() : load()));
   const state = useMemo(() => (sample ? { ...own, ...sample } : own), [own, sample]);
   const isSample = Boolean(sample);
+  // Previews always show the sample salons, whatever the build reads.
+  const live = useLive(DATA_MODE === 'api' && !isSample);
 
   const commit = useCallback((updater: (prev: Persisted) => Persisted) => {
     setState((prev) => {
@@ -595,10 +611,11 @@ export function StoreProvider({ children, sample }: { children: ReactNode; sampl
 
   const value: StoreValue = {
     ...state,
+    live: null,
     salonsForUser,
     activeSalon,
     userFor,
-    signIn: (email) => {
+    signIn: async (email) => {
       const own = state.accounts[email.trim().toLowerCase()];
       const user = userFor(email);
       commit((prev) => ({
@@ -606,10 +623,11 @@ export function StoreProvider({ children, sample }: { children: ReactNode; sampl
         session: { user, isOnboarding: Boolean(own) && !prev.setups[user.salonIds[0] ?? '']?.done },
         activeSalonId: user.salonIds[0] ?? null,
       }));
+      return null;
     },
-    signUp: (name, email) => {
+    signUp: async (name, email) => {
       const key = email.trim().toLowerCase();
-      if (state.accounts[key] || MOCK_USERS.some((user) => user.email.toLowerCase() === key)) return false;
+      if (state.accounts[key] || MOCK_USERS.some((user) => user.email.toLowerCase() === key)) return 'This email already has an account. Sign in instead.';
       const salon: Salon = {
         id: `salon_${Date.now()}`,
         name: '',
@@ -645,7 +663,7 @@ export function StoreProvider({ children, sample }: { children: ReactNode; sampl
           { salonId: salon.id, done: 0, total: 0, resetsOn: new Date().toISOString().slice(0, 10), streakWeeks: 0, items: [] },
         ],
       }));
-      return true;
+      return null;
     },
     signOut: () => commit((prev) => ({ ...prev, session: null, activeSalonId: null })),
     finishOnboarding: () =>
@@ -729,6 +747,9 @@ export function StoreProvider({ children, sample }: { children: ReactNode; sampl
       const concern = context?.kpiKey ? undefined : attention()?.needs[0]?.kpi.key;
       return mockStellaSuggestions(mockDashboardForRange(activeSalon.id, state.pulseRange, activeSalon, state.compareTo), context, concern);
     },
+    stellaAnswer: async (question, context) => value.stellaAsk(question, context),
+    stylists: () => teamOf(activeSalon),
+    analyticsSalon: activeSalon,
     stellaAsk: (question, context) => {
       const reply = answerQuestion(question, context);
       if (!reply || !activeSalon || reply.offer || reply.draft || context?.stylistId || context?.bpm || !canNote) return reply;
@@ -891,6 +912,41 @@ export function StoreProvider({ children, sample }: { children: ReactNode; sampl
         ? (state.phorest[salonId] ?? { connected: false, businessId: '', lastSyncedAt: null })
         : { connected: false, businessId: '', lastSyncedAt: null },
   };
+
+  if (live) {
+    const sampleSalon = state.salons.find((salon) => salon.id === 'salon_tantrum');
+    Object.assign(value, {
+      ...liveStore({
+        live,
+        account: live.account,
+        state,
+        canNote: (salon) => canLogAbsences(live.account?.user.role ?? null, salon?.memberRole),
+        sampleSalon: sampleSalon ? measuredSalon(state, sampleSalon) : null,
+      }),
+      live: { checking: live.status === 'checking', loading: live.loading, error: live.error, retry: live.retry },
+      signIn: async (email: string, password: string) => {
+        try {
+          await live.signIn(email, password);
+          return null;
+        } catch (error) {
+          return toUserMessage(error);
+        }
+      },
+      signUp: async (name: string, email: string, password: string, salonName: string) => {
+        try {
+          await live.signUp(name, email, password, salonName);
+          return null;
+        } catch (error) {
+          return toUserMessage(error);
+        }
+      },
+      signOut: () => {
+        endConversation();
+        commit((prev) => ({ ...prev, activeSalonId: null }));
+        void live.signOut();
+      },
+    } satisfies Partial<StoreValue>);
+  }
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }

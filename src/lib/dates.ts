@@ -1,6 +1,7 @@
+import { DATA_MODE } from '../api/config';
 import type { AbsenceRange, AnalyticsView, ChartGrain, CompareTo, DateRangeKey, DateRangeSelection, DateWindow } from './types';
 
-export const DATE_RANGE_OPTIONS: ReadonlyArray<{ value: DateRangeKey; label: string }> = [
+const SAMPLE_RANGE_OPTIONS: ReadonlyArray<{ value: DateRangeKey; label: string }> = [
   { value: 'TODAY', label: 'Today' },
   { value: 'YESTERDAY', label: 'Yesterday' },
   { value: 'THIS_WEEK', label: 'This week' },
@@ -10,6 +11,15 @@ export const DATE_RANGE_OPTIONS: ReadonlyArray<{ value: DateRangeKey; label: str
   { value: 'LAST_YEAR', label: 'Last year' },
   { value: 'CUSTOM', label: 'Custom' },
 ];
+
+/** The live API measures only the last whole week, four weeks or twelve weeks, so those are the only choices. */
+const LIVE_RANGE_OPTIONS: ReadonlyArray<{ value: DateRangeKey; label: string }> = [
+  { value: 'LAST_WEEK', label: 'Last week' },
+  { value: 'LAST_MONTH', label: 'Last 4 weeks' },
+  { value: 'LAST_QUARTER', label: 'Last 12 weeks' },
+];
+
+export const DATE_RANGE_OPTIONS = DATA_MODE === 'api' ? LIVE_RANGE_OPTIONS : SAMPLE_RANGE_OPTIONS;
 
 export const DEFAULT_PULSE_RANGE: DateRangeSelection = { key: 'THIS_WEEK' };
 

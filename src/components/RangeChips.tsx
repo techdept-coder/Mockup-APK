@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
+import { DATA_MODE } from '../api/config';
 import { DATE_RANGE_OPTIONS, resolveRange, utcToday } from '../lib/dates';
 import type { DateRangeKey, DateRangeSelection } from '../lib/types';
 import { Collapse } from './Collapse';
@@ -93,7 +94,8 @@ export function RangeChips({
           ))}
         </div>
       )}
-      <Collapse open={datesOpen}>
+      {/* The live API can't measure chosen dates. */}
+      <Collapse open={datesOpen && DATA_MODE !== 'api'}>
         <div className="custom-range">
           <Field
             label="From"

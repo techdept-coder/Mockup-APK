@@ -95,7 +95,8 @@ export async function loadAccount(): Promise<LiveAccount> {
     phorest: crm
       ? { connected: crm.status === 'ACTIVE', businessId: crm.accountId ?? crm.displayName, lastSyncedAt }
       : notConnected(),
-    onboarded: onboarding ? onboarding.complete : null,
+    // `complete` stays false on accounts that finished every step before it was recorded, so no next step counts too.
+    onboarded: onboarding ? onboarding.complete || onboarding.nextStep === null : null,
   };
 }
 

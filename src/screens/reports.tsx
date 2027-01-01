@@ -3,6 +3,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 
 import { BreakdownPie } from '../components/BreakdownPie';
 import { DeltaText } from '../components/DeltaText';
+import { HairLoader } from '../components/HairLoader';
 import { Icons } from '../components/Icons';
 import { NotedByStella } from '../components/NotedByStella';
 import { StellaPulseCard } from '../components/StellaPulseCard';
@@ -22,7 +23,6 @@ import { formatChairHours, formatDate, formatGoal, formatOfGoal, formatShortCurr
 import { goalColor, statusOf } from '../lib/kpis';
 import { canLogAbsences } from '../lib/roles';
 import type { AbsenceRange, AbsenceType, PulseKpi } from '../lib/types';
-import { teamOf } from '../mock/fixtures';
 import { useStaff, useStore } from '../mock/store';
 import { absencesKey } from '../mock/timeOff';
 import { useCalendar } from '../shell/TabShell';
@@ -59,7 +59,7 @@ export function ReportsScreen() {
   const view = params.get('view') === 'salon' ? 'salon' : 'stylist';
   const navigate = useNavigate();
   const staff = useStaff();
-  const { activeSalon, reportsForSalon, absencesForSalon, rankings: loadRankings, teamCompareTo } = useStore();
+  const { live, activeSalon, reportsForSalon, absencesForSalon, rankings: loadRankings, teamCompareTo } = useStore();
   const reports = reportsForSalon(activeSalon?.id ?? null, staff);
   const rankings = loadRankings();
   const month = absenceWindow('THIS_MONTH');
@@ -220,6 +220,8 @@ export function ReportsScreen() {
               </Card>
             </div>
         </div>
+      ) : live?.loading && !live.error ? (
+        <HairLoader label="Loading your team…" />
       ) : (
         <div className="empty">
           <div className="heading">No stylist numbers yet</div>
@@ -408,7 +410,7 @@ const RANGES: Array<{ value: AbsenceRange; label: string }> = [
 export function AbsencesScreen() {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
-  const { session, activeSalon, absencesForSalon, deleteAbsence } = useStore();
+  const { session, activeSalon, absencesForSalon, deleteAbsence, stylists } = useStore();
   const asked = params.get('range');
   const from = params.get('from');
   const to = params.get('to');
@@ -420,7 +422,7 @@ export function AbsencesScreen() {
   const items = absencesForSalon(activeSalon?.id ?? null)
     .filter((a) => (!stylistId || a.stylistId === stylistId) && a.date >= dates.start && a.date <= dates.end)
     .sort((a, b) => b.date.localeCompare(a.date));
-  const stylist = teamOf(activeSalon).find((item) => item.id === stylistId);
+  const stylist = stylists().find((item) => item.id === stylistId);
   const absences = items.filter((a) => a.type === 'ABSENCE');
   const callOuts = items.filter((a) => a.type === 'CALL_OUT');
   const minutes = items.reduce((sum, a) => sum + a.minutes, 0);
@@ -525,10 +527,12 @@ export function AbsencesScreen() {
 
 export function LogAbsenceScreen() {
   const navigate = useNavigate();
-  const { activeSalon, addAbsence } = useStore();
-  const stylists = teamOf(activeSalon);
+  const { addAbsence, stylists: team } = useStore();
+  const stylists = team();
   const [type, setType] = useState<AbsenceType>('ABSENCE');
-  const [stylistId, setStylistId] = useState(stylists[0]?.id ?? '');
+  const [picked, setStylistId] = useState(stylists[0]?.id ?? '');
+  // The live team can arrive after the form opens.
+  const stylistId = picked || (stylists[0]?.id ?? '');
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
   const [hours, setHours] = useState('3');
   const [reason, setReason] = useState('');

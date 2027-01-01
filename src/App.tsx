@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 
+import { CheckingSession } from './components/LiveStatus';
 import { useStore } from './mock/store';
 import { AlertsScreen } from './screens/alerts';
 import { AttentionScreen } from './screens/attention';
@@ -33,7 +34,8 @@ import { PhoneFrame } from './shell/PhoneFrame';
 import { TabShell } from './shell/TabShell';
 
 function HomeRedirect() {
-  const { session } = useStore();
+  const { live, session } = useStore();
+  if (live?.checking) return <CheckingSession />;
   if (!session) return <Navigate to="/welcome" replace />;
   return <Navigate to={session.isOnboarding ? '/setup' : '/dashboard'} replace />;
 }

@@ -22,11 +22,10 @@ function absenceOf(row: Schemas['AbsenceDto'], salonId: string): Absence {
   };
 }
 
-/** Every range the Absences screen offers, from the start of last year to a few weeks ahead. */
+/** Every range the Absences screen offers, and a few weeks ahead. The API takes at most 366 days at once. */
 export async function loadAbsences(salonId: string, branchId: string | undefined): Promise<Absence[]> {
   const today = utcToday();
-  const from = `${Number(today.slice(0, 4)) - 1}-01-01`;
-  const data = await dataOf(api.GET('/api/v1/absences', { params: { query: { range: 'CUSTOM', from, to: addDays(today, 60), branchId } } }));
+  const data = await dataOf(api.GET('/api/v1/absences', { params: { query: { range: 'CUSTOM', from: addDays(today, -300), to: addDays(today, 60), branchId } } }));
   return data.items.map((row) => absenceOf(row, salonId));
 }
 

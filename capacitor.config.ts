@@ -6,6 +6,10 @@ const config: CapacitorConfig = {
   webDir: 'dist',
   backgroundColor: '#121672',
   plugins: {
+    // The API sends no CORS headers, so the WebView's fetch has to go through native HTTP.
+    CapacitorHttp: {
+      enabled: true,
+    },
     SystemBars: {
       insetsHandling: 'css',
     },

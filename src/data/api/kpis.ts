@@ -24,9 +24,11 @@ export function granularityFor(range: DateRangeSelection): Granularity {
   }
 }
 
-const COMPARISON_LABELS: Record<Granularity, string> = { WEEK: 'Week before', FOUR_WEEKS: 'Four weeks before', TWELVE_WEEKS: 'Twelve weeks before' };
+export const PERIOD_LABELS: Record<Granularity, string> = { WEEK: 'Last week', FOUR_WEEKS: 'Last 4 weeks', TWELVE_WEEKS: 'Last 12 weeks' };
 
-function kpiOf(entry: Schemas['KpiEntryDto']): PulseKpi {
+export const COMPARISON_LABELS: Record<Granularity, string> = { WEEK: 'Week before', FOUR_WEEKS: 'Four weeks before', TWELVE_WEEKS: 'Twelve weeks before' };
+
+export function kpiOf(entry: Schemas['KpiEntryDto']): PulseKpi {
   return {
     key: entry.key,
     label: entry.label,
@@ -46,7 +48,8 @@ export async function loadDashboard(salonId: string, branchId: string | undefine
   return {
     salonId,
     currency: data.currency,
-    period: data.period,
+    // Stella's headline reads the label into a sentence ("Revenue fell 12% last week"); the dates show beside it.
+    period: { ...data.period, label: PERIOD_LABELS[data.period.granularity] },
     comparisonLabel: COMPARISON_LABELS[data.period.granularity],
     kpis: data.kpis.map(kpiOf),
     attention: data.attention,
