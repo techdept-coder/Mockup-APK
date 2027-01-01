@@ -31,6 +31,7 @@ public final class RevenueNotification {
         String empty = Surfaces.emptyText(snapshot);
         String title;
         String text;
+        String insight = null;
         if (empty != null) {
             title = empty;
             text = "Tap to open Spark Pulse";
@@ -40,6 +41,7 @@ public final class RevenueNotification {
             String detail = Surfaces.detail(snapshot);
             String updated = Surfaces.updated(context, snapshot.updatedAt);
             text = detail.isEmpty() ? updated : detail + " · " + updated;
+            insight = Surfaces.insight(context);
         }
 
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL)
@@ -57,6 +59,7 @@ public final class RevenueNotification {
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setCategory(NotificationCompat.CATEGORY_STATUS);
+        if (insight != null) builder.setStyle(new NotificationCompat.BigTextStyle().bigText(text + "\nStella: " + insight));
         try {
             manager.notify(ID, builder.build());
         } catch (SecurityException e) {

@@ -21,7 +21,6 @@ import android.view.View;
 import android.widget.RemoteViews;
 import java.text.NumberFormat;
 import java.util.ArrayList;
-import java.util.Currency;
 import java.util.List;
 import java.util.Locale;
 import org.json.JSONArray;
@@ -248,7 +247,7 @@ public abstract class MetricWidget extends AppWidgetProvider {
         return views;
     }
 
-    private static JSONObject find(String kpis, String key) {
+    static JSONObject find(String kpis, String key) {
         if (kpis == null) return null;
         try {
             JSONArray list = new JSONArray(kpis);
@@ -262,7 +261,7 @@ public abstract class MetricWidget extends AppWidgetProvider {
         return null;
     }
 
-    private static Double number(JSONObject kpi, String field) {
+    static Double number(JSONObject kpi, String field) {
         return kpi == null || kpi.isNull(field) || !kpi.has(field) ? null : kpi.optDouble(field);
     }
 
@@ -279,57 +278,34 @@ public abstract class MetricWidget extends AppWidgetProvider {
         return String.format(Locale.US, "%s%.0f%%", pct >= 0 ? "+" : "−", Math.abs(pct)) + against;
     }
 
-    /** "$21,940" with the symbol and the part after the comma or point raised and small, as on the example tiles. */
+    /** "$14,724", "76.1%" or "15", all one size. Only the currency symbol and the percent sign are smaller. */
     static CharSequence big(String unit, double value, String currency) {
-        String prefix = "";
-        String main;
-        String tail;
-        if ("PERCENT".equals(unit)) {
-            String fixed = String.format(Locale.US, "%.1f", value);
-            main = fixed.substring(0, fixed.indexOf('.'));
-            tail = fixed.substring(fixed.indexOf('.')) + "%";
-        } else {
-            if ("CURRENCY".equals(unit)) prefix = symbol(currency);
-            long whole = Math.round(value);
-            if ("CURRENCY".equals(unit) && value < 1000) {
-                String fixed = String.format(Locale.US, "%.2f", value);
-                main = fixed.substring(0, fixed.indexOf('.'));
-                tail = fixed.substring(fixed.indexOf('.'));
-            } else if (whole >= 1000) {
-                main = NumberFormat.getIntegerInstance(Locale.US).format(whole / 1000);
-                tail = String.format(Locale.US, ",%03d", whole % 1000);
-            } else {
-                main = Long.toString(whole);
-                tail = "";
-            }
-        }
         SpannableStringBuilder text = new SpannableStringBuilder();
-        raised(text, prefix);
-        text.append(main);
-        raised(text, tail);
+        if ("PERCENT".equals(unit)) {
+            text.append(String.format(Locale.US, "%.1f", value));
+            small(text, "%", 0.55f, false);
+            return text;
+        }
+        if ("CURRENCY".equals(unit)) small(text, Surfaces.symbol(currency), 0.5f, true);
+        if ("CURRENCY".equals(unit) && value < 1000) {
+            text.append(String.format(Locale.US, "%.2f", value));
+        } else {
+            text.append(NumberFormat.getIntegerInstance(Locale.US).format(Math.round(value)));
+        }
         return text;
     }
 
-    private static void raised(SpannableStringBuilder text, String part) {
-        if (part.isEmpty()) return;
+    private static void small(SpannableStringBuilder text, String part, float size, boolean raise) {
         int start = text.length();
         text.append(part);
-        text.setSpan(new RelativeSizeSpan(0.42f), start, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        text.setSpan(new SuperscriptSpan(), start, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        text.setSpan(new RelativeSizeSpan(size), start, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        if (raise) text.setSpan(new SuperscriptSpan(), start, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
     }
 
     static String plain(String unit, double value, String currency) {
         if ("PERCENT".equals(unit)) return String.format(Locale.US, "%.0f%%", value);
         String number = NumberFormat.getIntegerInstance(Locale.US).format(Math.round(value));
-        return "CURRENCY".equals(unit) ? symbol(currency) + number : number;
-    }
-
-    private static String symbol(String currency) {
-        try {
-            return Currency.getInstance(currency == null ? "USD" : currency).getSymbol(Locale.US);
-        } catch (IllegalArgumentException e) {
-            return currency + " ";
-        }
+        return "CURRENCY".equals(unit) ? Surfaces.symbol(currency) + number : number;
     }
 
     /** Each day's value this week, null for days still to come. */

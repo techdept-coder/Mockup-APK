@@ -4740,6 +4740,27 @@ button.stella-star:focus-visible,
   color: #ffb3de;
 }
 
+.widget-preview-insight {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 13px;
+}
+
+.widget-preview-insight span {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.widget-preview-star {
+  width: 12px;
+  height: 12px;
+  flex: none;
+}
+
 .widget-preview-buttons {
   display: flex;
   gap: 8px;
@@ -4884,12 +4905,18 @@ button.stella-star:focus-visible,
   font-weight: 600;
   line-height: 1;
   letter-spacing: -0.02em;
+  font-variant-numeric: proportional-nums;
 }
 
 .metric-tile-value sup {
-  font-size: 0.42em;
-  vertical-align: 0.9em;
-  margin: 0 1px;
+  font-size: 0.5em;
+  vertical-align: 0.75em;
+  margin-right: 1px;
+}
+
+.metric-tile-unit {
+  font-size: 0.55em;
+  margin-left: 1px;
 }
 
 .metric-tile-note {

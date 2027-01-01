@@ -52,6 +52,8 @@ export interface WidgetSettings {
   down?: boolean;
   detail: string;
   updated: string;
+  /** Stella's line on what moved revenue, from `Surfaces.insight`. */
+  insight?: string | null;
 }
 
 interface SparkWidgetPlugin {

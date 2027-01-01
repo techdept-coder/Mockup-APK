@@ -166,6 +166,7 @@ public class SparkWidgetPlugin extends Plugin {
         }
         result.put("detail", Surfaces.detail(snapshot));
         result.put("updated", Surfaces.updated(context(), snapshot.updatedAt));
+        result.put("insight", Surfaces.insight(context()));
         call.resolve(result);
     }
 

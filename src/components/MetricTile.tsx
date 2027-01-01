@@ -52,36 +52,25 @@ function changeText(kpi: PulseKpi, against: string): string {
   return `${pct >= 0 ? '+' : '−'}${Math.abs(pct).toFixed(0)}% on ${against}`;
 }
 
-/** "$21,940" with the symbol and the last part raised, as on the tiles. */
+/** "$14,724", "76.1%" or "15", all one size. Only the currency symbol and the percent sign are smaller. */
 function BigNumber({ kpi, currency }: { kpi: PulseKpi; currency: string }) {
   const { value } = kpi;
   if (value === null) return <>—</>;
-  let prefix = '';
-  let main: string;
-  let tail = '';
   if (kpi.unit === 'percent') {
-    const [whole, part] = value.toFixed(1).split('.');
-    main = whole!;
-    tail = `.${part}%`;
-  } else {
-    if (kpi.unit === 'currency') prefix = new Intl.NumberFormat('en-US', { style: 'currency', currency }).formatToParts(0).find((p) => p.type === 'currency')?.value ?? '$';
-    const whole = Math.round(value);
-    if (kpi.unit === 'currency' && value < 1000) {
-      const [w, part] = value.toFixed(2).split('.');
-      main = w!;
-      tail = `.${part}`;
-    } else if (whole >= 1000) {
-      main = new Intl.NumberFormat('en-US').format(Math.floor(whole / 1000));
-      tail = `,${String(whole % 1000).padStart(3, '0')}`;
-    } else {
-      main = String(whole);
-    }
+    return (
+      <>
+        {value.toFixed(1)}
+        <span className="metric-tile-unit">%</span>
+      </>
+    );
   }
+  const number = kpi.unit === 'currency' && value < 1000 ? value.toFixed(2) : new Intl.NumberFormat('en-US').format(Math.round(value));
+  if (kpi.unit !== 'currency') return <>{number}</>;
+  const symbol = new Intl.NumberFormat('en-US', { style: 'currency', currency }).formatToParts(0).find((part) => part.type === 'currency')?.value ?? '$';
   return (
     <>
-      {prefix ? <sup>{prefix}</sup> : null}
-      {main}
-      {tail ? <sup>{tail}</sup> : null}
+      <sup>{symbol}</sup>
+      {number}
     </>
   );
 }

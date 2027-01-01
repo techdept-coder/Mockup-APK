@@ -88,6 +88,9 @@ public class RevenueWidget extends AppWidgetProvider {
         if (!small) {
             views.setTextViewText(R.id.widget_detail, Surfaces.detail(snapshot));
             views.setTextViewText(R.id.widget_updated, Surfaces.updated(context, snapshot.updatedAt));
+            String insight = Surfaces.insight(context);
+            views.setViewVisibility(R.id.widget_insight_row, insight == null ? View.GONE : View.VISIBLE);
+            views.setTextViewText(R.id.widget_insight, insight == null ? "" : insight);
         }
         return views;
     }

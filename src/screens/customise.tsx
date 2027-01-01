@@ -10,8 +10,9 @@ import { brandVars } from '../lib/brand';
 import { CONTEXT_COUNT, answeredCount } from '../lib/businessContext';
 import { FREQUENCY_LABELS, NOTIFICATION_TYPES, SEND_TIME_LABELS } from '../lib/notifications';
 import { kpiOf } from '../data/api/kpis';
+import { revenueInsight } from '../lib/revenueInsight';
+import { STAR_GOLD, STAR_PATH } from '../lib/stellaHair';
 import { KPI_INFO, KPI_KEYS, KPI_UNITS, LOWER_IS_BETTER } from '../lib/kpis';
-import { formatValue } from '../lib/format';
 import { fadeThrough } from '../lib/motion';
 import { sparkWidget, type MetricTiles, type TilePeriod, type WidgetSettings } from '../lib/native';
 import { MEMBER_ROLE_LABELS, ROLE_LABELS, canManagePhorest, canReviewReports } from '../lib/roles';
@@ -309,6 +310,20 @@ function tileKpis(tiles: MetricTiles): PulseKpi[] | null {
   return today?.map((kpi) => ({ ...kpi, trend: week?.find((item) => item.key === kpi.key)?.trend ?? [] })) ?? null;
 }
 
+/** "$14,724", as the widget writes it. */
+function widgetAmount(value: number, currency: string): string {
+  return new Intl.NumberFormat('en-US', { style: 'currency', currency, maximumFractionDigits: 0 }).format(value);
+}
+
+/** Stella's gold star, the same shape as on the widget. */
+function StarMark() {
+  return (
+    <svg className="widget-preview-star" viewBox="36.8 38.7 29.4 29.4" aria-hidden>
+      <path d={STAR_PATH} fill={STAR_GOLD[1]} />
+    </svg>
+  );
+}
+
 export function WidgetsScreen() {
   const navigate = useNavigate();
   const { pulseDashboard, pulseRange, compareTo } = useStore();
@@ -345,12 +360,13 @@ export function WidgetsScreen() {
   const revenue = data?.kpis.find((kpi) => kpi.key === 'REVENUE');
   const pct = revenue?.value != null && revenue.previousValue ? ((revenue.value - revenue.previousValue) / revenue.previousValue) * 100 : null;
   const preview = settings ?? {
-    amount: revenue?.value != null ? formatValue(revenue.value, 'currency', data?.currency ?? 'USD') : undefined,
+    amount: revenue?.value != null ? widgetAmount(revenue.value, data?.currency ?? 'USD') : undefined,
     headline: revenue?.value != null ? undefined : 'Sign in to see revenue',
     change: pct === null ? null : `${pct < 0 ? '↓' : '↑'} ${Math.abs(pct).toFixed(1)}%`,
     down: pct !== null && pct < 0,
     detail: pct === null ? '' : 'vs last week',
     updated: '',
+    insight: data ? revenueInsight(data.kpis) : null,
   };
 
   async function addWidget() {
@@ -408,6 +424,12 @@ export function WidgetsScreen() {
           {preview.amount && preview.change ? <span className={preview.down ? 'down' : ''}>{preview.change}</span> : null}
         </div>
         <div className="caption hero-ink-muted">{preview.detail || '\u00a0'}</div>
+        {preview.insight ? (
+          <div className="widget-preview-insight">
+            <StarMark />
+            <span>{preview.insight}</span>
+          </div>
+        ) : null}
         <div className="widget-preview-buttons">
           <span className="widget-preview-btn solid">
             <Icons.voice size={16} />
