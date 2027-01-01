@@ -266,8 +266,7 @@ function onDates(dates: string[]): string {
 const say = (answer: string, more: Partial<StellaReply> = {}): StellaReply => ({ answer, highlights: [], followUps: [], ...more });
 
 /** Asks for what is missing, or reads back what she would note. Nothing is saved here. */
-export function offerTimeOff(draft: TimeOffDraft, salon: Salon, canSave: boolean, today = utcToday()): StellaReply {
-  const team = teamOf(salon);
+export function offerTimeOff(draft: TimeOffDraft, salon: Salon, canSave: boolean, today = utcToday(), team: Stylist[] = teamOf(salon)): StellaReply {
   if (!canSave) return say('Only an owner or manager can note time off. Ask one of them to tell me.');
   if (!team.length) return say('I can’t see your team yet. Add your numbers first, then tell me who was away.');
   const { people, dates, kind } = draft;
