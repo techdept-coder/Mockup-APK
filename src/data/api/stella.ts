@@ -1,5 +1,32 @@
-import { api, dataOf } from '../../api/backend';
+import { api, dataOf, succeeded } from '../../api/backend';
 import type { StellaReply } from '../../mock/stella';
+import type { StellaChat, StellaChatSummary } from '../../mock/stellaChats';
+
+/** The chats Stella has kept for this person, most recent first. */
+export async function listChats(search: string): Promise<StellaChatSummary[]> {
+  const query = { limit: 50, order: 'desc' as const, ...(search.trim() ? { search: search.trim() } : {}) };
+  return dataOf(api.GET('/api/v1/stella/conversations', { params: { query } }));
+}
+
+export async function loadChat(id: string): Promise<StellaChat> {
+  const data = await dataOf(api.GET('/api/v1/stella/conversations/{id}', { params: { path: { id } } }));
+  return {
+    id: data.id,
+    title: data.title,
+    updatedAt: data.updatedAt,
+    messages: data.messages.map((message) => ({
+      id: message.id,
+      role: message.role === 'USER' ? 'user' : 'assistant',
+      text: message.content,
+      highlights: message.highlights.map((item) => ({ label: item.label, value: item.value })),
+      followUps: message.followUps,
+    })),
+  };
+}
+
+export async function deleteChat(id: string): Promise<void> {
+  await succeeded(api.DELETE('/api/v1/stella/conversations/{id}', { params: { path: { id } } }));
+}
 
 export async function loadSuggestions(): Promise<string[]> {
   return dataOf(api.GET('/api/v1/stella/suggestions'));

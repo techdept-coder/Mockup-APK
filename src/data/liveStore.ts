@@ -13,7 +13,8 @@ import { habitAnswer, howToNote, notedText, offerTimeOff, readTimeOff, type NewA
 import type { Dashboard, KpiBreakdownData, QuestWeek } from '../lib/types';
 import { apiSource } from './api';
 import { branchOf, type LiveAccount } from './api/account';
-import { focusOf, granularityFor } from './api/kpis';
+import { liveAttention } from './api/attention';
+import { breakdownOf, focusOf, granularityFor, loadKpiDetail, type KpiDetail } from './api/kpis';
 import { loadReport, loadReports } from './api/reports';
 import { loadRankings, loadStylistReport, type Rankings } from './api/team';
 import type { Live } from './live';
@@ -21,13 +22,8 @@ import type { Live } from './live';
 /** A range saved by the sample build, or the default, may be one the API can't measure. */
 const liveRange = (range: DateRangeSelection): DateRangeSelection => (DATE_RANGE_OPTIONS.some((option) => option.value === range.key) ? range : { key: 'LAST_WEEK' });
 
-/** Everything Stella says here comes from the API, except noting time off, which she reads and confirms on the phone. */
-/** Stella's conversation on the API, so each question follows from the last. A new session starts a new one. */
-let conversation: string | null = null;
-
-export function endConversation() {
-  conversation = null;
-}
+/** One breakdown per response, so screens get the same object on every render until the numbers change. */
+const breakdowns = new WeakMap<KpiDetail, KpiBreakdownData>();
 
 const VOICE_OFF: StellaReply = { answer: 'Talking to Stella isn’t connected to your live numbers yet. Type your question instead.', highlights: [], followUps: [] };
 
@@ -65,8 +61,17 @@ export function liveStore({ live, account, state, canNote, sampleSalon }: Contex
 
   const dashboardFor = (salon: Salon, grain = pulseGrain) =>
     live.read<Dashboard>(`dash|${salon.id}|${grain}`, () => apiSource.loadDashboard(salon.id, branch(salon), grain)) ?? null;
-  const kpiFor = (salon: Salon, key: KpiKey) =>
-    live.read<KpiBreakdownData>(`kpi|${salon.id}|${key}|${pulseGrain}`, () => apiSource.loadKpi(key, branch(salon), pulseGrain)) ?? null;
+  const detailFor = (salon: Salon, key: KpiKey) =>
+    live.read<KpiDetail>(`kpi|${salon.id}|${key}|${pulseGrain}`, () => loadKpiDetail(key, branch(salon), pulseGrain)) ?? null;
+  const kpiFor = (salon: Salon, key: KpiKey): KpiBreakdownData | null => {
+    const detail = detailFor(salon, key);
+    if (!detail) return null;
+    const known = breakdowns.get(detail);
+    if (known) return known;
+    const made = breakdownOf(detail, pulseGrain);
+    breakdowns.set(detail, made);
+    return made;
+  };
   const rankingsFor = (salon: Salon): Rankings | null => {
     const dashboard = dashboardFor(salon, teamGrain);
     if (!dashboard) return null;
@@ -80,22 +85,24 @@ export function liveStore({ live, account, state, canNote, sampleSalon }: Contex
   /** After a change that moves the numbers, everything built from them is fetched again. */
   const refreshNumbers = () => ['dash|', 'kpi|', 'rank|', 'stylist|', 'suggestions'].forEach(live.drop);
 
+  /** Everything Stella says here comes from the API, except noting time off, which she reads and confirms on the phone. */
   async function answer(question: string, context?: StellaAskContext): Promise<StellaReply | null> {
     if (!activeSalon) return null;
+    const chat = context?.conversationId ?? null;
     const team = stylistsFor(activeSalon);
     const person = team.find((stylist) => stylist.id === context?.stylistId) ?? null;
     if (!isUrgent(question, team.map((stylist) => firstNameOf(stylist.displayName)))) {
       const told = readTimeOff(question, team, { waiting: context?.waiting, person });
-      if (told) return offerTimeOff(told, activeSalon, canNote(activeSalon), undefined, team);
+      if (told) return { ...offerTimeOff(told, activeSalon, canNote(activeSalon), undefined, team), conversationId: chat };
       const local = habitAnswer(question, team) ?? howToNote(question, team);
-      if (local) return local;
+      if (local) return { ...local, conversationId: chat };
     }
     try {
-      const { reply, conversationId } = await apiSource.askStella(question, conversation);
-      conversation = conversationId;
-      return reply;
+      const { reply, conversationId } = await apiSource.askStella(question, chat);
+      live.drop('stella-chats|');
+      return { ...reply, conversationId };
     } catch (error) {
-      return { answer: error instanceof Error ? error.message : 'Stella couldn’t answer just now. Try again.', highlights: [], followUps: [] };
+      return { answer: error instanceof Error ? error.message : 'Stella couldn’t answer just now. Try again.', highlights: [], followUps: [], conversationId: chat };
     }
   }
 
@@ -133,7 +140,10 @@ export function liveStore({ live, account, state, canNote, sampleSalon }: Contex
       const data = activeSalon ? dashboardFor(activeSalon) : null;
       return data ? mockStellaHeadline(data) : null;
     },
-    attention: () => null,
+    attention: () => {
+      const data = activeSalon ? dashboardFor(activeSalon) : null;
+      return activeSalon && data ? liveAttention(data, pulseGrain, (key) => detailFor(activeSalon, key), quests) : null;
+    },
     hiddenInsights: () => null,
     stellaKpiRead: () => null,
     timeOffNote: () => null,

@@ -1,5 +1,6 @@
 import type { Absence, Dashboard, DashboardPreference, Goal, Granularity, KpiBreakdownData, KpiKey, Quest, QuestUrgency, QuestWeek, Stylist } from '../lib/types';
 import type { StellaReply } from '../mock/stella';
+import type { StellaChat, StellaChatSummary } from '../mock/stellaChats';
 import type { NewAbsence } from '../mock/timeOffChat';
 import type { LiveAccount } from './api/account';
 
@@ -28,4 +29,7 @@ export interface DataSource {
   loadStylists(branchId: string | undefined): Promise<Stylist[]>;
   loadSuggestions(): Promise<string[]>;
   askStella(message: string, conversationId: string | null): Promise<{ reply: StellaReply; conversationId: string }>;
+  listStellaChats(search: string): Promise<StellaChatSummary[]>;
+  loadStellaChat(id: string): Promise<StellaChat>;
+  deleteStellaChat(id: string): Promise<void>;
 }

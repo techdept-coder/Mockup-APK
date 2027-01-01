@@ -67,9 +67,13 @@ export interface StellaReply {
   draft?: TimeOffDraft;
   /** A day with nothing booked, asked about after the answer. A call leaves it out, since it can't save. */
   emptyDay?: EmptyDay;
+  /** The chat this answer belongs to. Null when Stella answered on the phone and the chat has no ID yet. */
+  conversationId?: string | null;
 }
 
 export interface StellaAskContext {
+  /** The chat on screen, so the answer follows from it. Omitted or null starts a new one. */
+  conversationId?: string | null;
   /** Asked from the Pulse breakdown, about the salon's score. */
   bpm?: boolean;
   kpiKey?: KpiKey | null;

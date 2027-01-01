@@ -4,7 +4,7 @@ import { addQuest, loadQuests, setQuestStatus } from './quests';
 import { createAbsence, deleteAbsence, loadAbsences } from './timeOff';
 import { loadDashboard, loadKpi } from './kpis';
 import { loadGoals, loadPrefs, saveGoals, savePrefs } from './goals';
-import { ask, loadSuggestions } from './stella';
+import { ask, deleteChat, listChats, loadChat, loadSuggestions } from './stella';
 
 export const apiSource: DataSource = {
   signIn,
@@ -27,4 +27,7 @@ export const apiSource: DataSource = {
   loadStylists,
   loadSuggestions,
   askStella: ask,
+  listStellaChats: listChats,
+  loadStellaChat: loadChat,
+  deleteStellaChat: deleteChat,
 };

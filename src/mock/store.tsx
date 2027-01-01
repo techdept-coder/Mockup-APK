@@ -10,8 +10,9 @@ import {
 
 import { DATA_MODE } from '../api/config';
 import { toUserMessage } from '../api/errors';
+import { apiSource } from '../data/api';
 import { useLive } from '../data/live';
-import { endConversation, liveStore } from '../data/liveStore';
+import { liveStore } from '../data/liveStore';
 import { DEFAULT_PULSE_RANGE, DEFAULT_TEAM_RANGE, addDays, dayCount, periodWords, resolveRange, startOfWeek, utcToday } from '../lib/dates';
 import { localToday } from '../lib/trial';
 import { DEFAULT_NOTIFICATIONS } from '../lib/notifications';
@@ -97,6 +98,7 @@ import {
   type StellaReason,
   type StellaReply,
 } from './stella';
+import { saveChat, searchChats, type OpenChat, type StellaChat, type StellaChatSummary } from './stellaChats';
 import { isUrgent, matchKpi, referOn } from './stellaKnowledge';
 import {
   firstNameOf,
@@ -154,6 +156,10 @@ export interface Persisted {
   contexts: Record<string, BusinessContext>;
   /** People who signed up here, by email, so they can sign back in to their own salon. */
   accounts: Record<string, User>;
+  /** Stella chats kept on the phone by the sample build, newest first, by salon id. The API keeps its own. */
+  savedStellaChats: Record<string, StellaChat[]>;
+  /** The chat Stella reopens until New chat is tapped, by salon id. */
+  openStellaChats: Record<string, string | null>;
 }
 
 function defaults(): Persisted {
@@ -191,6 +197,8 @@ function defaults(): Persisted {
     setups: {},
     contexts: {},
     accounts: {},
+    savedStellaChats: {},
+    openStellaChats: {},
   };
 }
 
@@ -367,6 +375,16 @@ export interface StoreValue extends Persisted {
   stellaAsk: (question: string, context?: StellaAskContext) => StellaReply | null;
   /** The same answer, for the chat. With the live API she can take a while. */
   stellaAnswer: (question: string, context?: StellaAskContext) => Promise<StellaReply | null>;
+  /** The chat Stella shows for the active salon until New chat. `loading` while it is read back after a relaunch. */
+  stellaChat: OpenChat & { loading: boolean };
+  /** Keeps the chat on screen, so going back to Stella shows it. */
+  keepStellaChat: (chat: OpenChat) => void;
+  newStellaChat: () => void;
+  /** Makes a chat from History the open one. Null when it can't be read. */
+  openStellaChat: (id: string) => Promise<OpenChat | null>;
+  /** History, most recent first. Null while it loads. */
+  stellaChats: (search: string) => StellaChatSummary[] | null;
+  deleteStellaChat: (id: string) => void;
   /** The active salon's stylists. */
   stylists: () => Stylist[];
   /** The salon Analytics reads. With the live API it is the sample salon, since the API has no analytics. */
@@ -489,6 +507,9 @@ export function StoreProvider({ children, sample }: { children: ReactNode; sampl
       return next;
     });
   }, [isSample]);
+
+  // The chat on screen for each salon, as it was left, while the app runs.
+  const [openChats, setOpenChats] = useState<Record<string, OpenChat>>({});
 
   // Keeps other tabs in step, so a link turned off here also closes where it is open.
   useEffect(() => {
@@ -665,7 +686,10 @@ export function StoreProvider({ children, sample }: { children: ReactNode; sampl
       }));
       return null;
     },
-    signOut: () => commit((prev) => ({ ...prev, session: null, activeSalonId: null })),
+    signOut: () => {
+      setOpenChats({});
+      commit((prev) => ({ ...prev, session: null, activeSalonId: null }));
+    },
     finishOnboarding: () =>
       commit((prev) => {
         if (!prev.session) return prev;
@@ -747,7 +771,17 @@ export function StoreProvider({ children, sample }: { children: ReactNode; sampl
       const concern = context?.kpiKey ? undefined : attention()?.needs[0]?.kpi.key;
       return mockStellaSuggestions(mockDashboardForRange(activeSalon.id, state.pulseRange, activeSalon, state.compareTo), context, concern);
     },
-    stellaAnswer: async (question, context) => value.stellaAsk(question, context),
+    stellaAnswer: async (question, context) => {
+      const reply = value.stellaAsk(question, context);
+      return reply && { ...reply, conversationId: context?.conversationId ?? `chat_${Date.now()}` };
+    },
+    // Set below, once the active salon is known in either build.
+    stellaChat: { id: null, messages: [], loading: false },
+    keepStellaChat: () => undefined,
+    newStellaChat: () => undefined,
+    openStellaChat: async () => null,
+    stellaChats: () => null,
+    deleteStellaChat: () => undefined,
     stylists: () => teamOf(activeSalon),
     analyticsSalon: activeSalon,
     stellaAsk: (question, context) => {
@@ -941,12 +975,88 @@ export function StoreProvider({ children, sample }: { children: ReactNode; sampl
         }
       },
       signOut: () => {
-        endConversation();
+        setOpenChats({});
         commit((prev) => ({ ...prev, activeSalonId: null }));
         void live.signOut();
       },
     } satisfies Partial<StoreValue>);
   }
+
+  // Stella's chats. The API keeps them in the live build, and this phone keeps them in the sample build.
+  const chatSalon = value.activeSalon?.id ?? '';
+  const savedId = state.openStellaChats[chatSalon] ?? null;
+  const rememberOpen = (id: string | null) => {
+    if ((state.openStellaChats[chatSalon] ?? null) !== id) commit((prev) => ({ ...prev, openStellaChats: { ...prev.openStellaChats, [chatSalon]: id } }));
+  };
+  const restored = (): OpenChat & { loading: boolean } => {
+    const empty = { id: null, messages: [], loading: false };
+    if (!savedId) return empty;
+    if (!live) {
+      const chat = (state.savedStellaChats[chatSalon] ?? []).find((row) => row.id === savedId);
+      return chat ? { id: chat.id, messages: chat.messages, loading: false } : empty;
+    }
+    // A chat deleted elsewhere reads as a new one, not as an error.
+    const chat = live.read<StellaChat | false>(`stella-chat|${savedId}`, () => apiSource.loadStellaChat(savedId).catch(() => false as const));
+    if (chat === undefined) return { id: savedId, messages: [], loading: true };
+    return chat ? { id: chat.id, messages: chat.messages, loading: false } : empty;
+  };
+  Object.assign(value, {
+    stellaChat: openChats[chatSalon] ? { ...openChats[chatSalon], loading: false } : restored(),
+    keepStellaChat: (chat) => {
+      // Going back to Stella shows every answer in full, never typing again.
+      const kept = { id: chat.id, messages: chat.messages.map(({ typing: _typing, ...message }) => message) };
+      setOpenChats((prev) => ({ ...prev, [chatSalon]: kept }));
+      if (live) {
+        rememberOpen(chat.id);
+        return;
+      }
+      if (!chat.id) return;
+      const id = chat.id;
+      commit((prev) => ({
+        ...prev,
+        savedStellaChats: { ...prev.savedStellaChats, [chatSalon]: saveChat(prev.savedStellaChats[chatSalon] ?? [], id, chat.messages) },
+        openStellaChats: { ...prev.openStellaChats, [chatSalon]: id },
+      }));
+    },
+    newStellaChat: () => {
+      setOpenChats((prev) => ({ ...prev, [chatSalon]: { id: null, messages: [] } }));
+      rememberOpen(null);
+    },
+    openStellaChat: async (id) => {
+      let chat: OpenChat | null = null;
+      if (live) {
+        const loaded = await apiSource.loadStellaChat(id).catch(() => null);
+        if (loaded) live.put(`stella-chat|${id}`, loaded);
+        chat = loaded && { id: loaded.id, messages: loaded.messages };
+      } else {
+        const saved = (state.savedStellaChats[chatSalon] ?? []).find((row) => row.id === id);
+        chat = saved ? { id: saved.id, messages: saved.messages } : null;
+      }
+      if (!chat) return null;
+      const opened = chat;
+      setOpenChats((prev) => ({ ...prev, [chatSalon]: opened }));
+      rememberOpen(opened.id);
+      return opened;
+    },
+    stellaChats: (search) =>
+      live ? (live.read<StellaChatSummary[]>(`stella-chats|${search.trim()}`, () => apiSource.listStellaChats(search)) ?? null) : searchChats(state.savedStellaChats[chatSalon] ?? [], search),
+    deleteStellaChat: (id) => {
+      const open = openChats[chatSalon]?.id ?? savedId;
+      if (open === id) {
+        setOpenChats((prev) => ({ ...prev, [chatSalon]: { id: null, messages: [] } }));
+        rememberOpen(null);
+      }
+      if (live) {
+        void live.run(async () => {
+          await apiSource.deleteStellaChat(id);
+          live.drop('stella-chats|');
+          live.drop(`stella-chat|${id}`);
+        });
+        return;
+      }
+      commit((prev) => ({ ...prev, savedStellaChats: { ...prev.savedStellaChats, [chatSalon]: (prev.savedStellaChats[chatSalon] ?? []).filter((row) => row.id !== id) } }));
+    },
+  } satisfies Partial<StoreValue>);
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }

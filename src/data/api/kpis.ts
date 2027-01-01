@@ -61,7 +61,18 @@ export async function loadDashboard(salonId: string, branchId: string | undefine
  * lists stay empty and their cards don't show.
  */
 export async function loadKpi(key: PulseKpi['key'], branchId: string | undefined, granularity: Granularity): Promise<KpiBreakdownData> {
-  const data = await dataOf(api.GET('/api/v1/kpis/{key}', { params: { path: { key }, query: { granularity, branchId, periods: 8 } } }));
+  return breakdownOf(await loadKpiDetail(key, branchId, granularity), granularity);
+}
+
+export type KpiDetail = Schemas['KpiDetailDto'];
+
+/** `/kpis/{key}` as the API sends it, with each stylist's goal and the weekly report's "What this means". */
+export function loadKpiDetail(key: PulseKpi['key'], branchId: string | undefined, granularity: Granularity): Promise<KpiDetail> {
+  return dataOf(api.GET('/api/v1/kpis/{key}', { params: { path: { key }, query: { granularity, branchId, periods: 8 } } }));
+}
+
+export function breakdownOf(data: KpiDetail, granularity: Granularity): KpiBreakdownData {
+  const key = data.key;
   const bars: RevenueBar[] = data.trend
     .filter((point) => point.value !== null)
     .map((point) => ({ key: point.start, start: point.start, end: point.end, label: point.start, value: point.value!, grain: 'week' }));
