@@ -335,6 +335,8 @@ export interface StoreValue extends Persisted {
   live: { checking: boolean; loading: boolean; error: string | null; retry: () => void } | null;
   salonsForUser: Salon[];
   activeSalon: Salon | null;
+  /** The live branch the home screen widget follows, null for the whole organisation. Not set for sample salons. */
+  widgetBranch?: string | null;
   /** Gives back why it failed, or null once signed in. The sample accounts take any password. */
   signIn: (email: string, password: string) => Promise<string | null>;
   /** Gives back why it failed, such as the email already having an account, or null once signed up. */

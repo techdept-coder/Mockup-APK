@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { setSessionExpiredHandler } from '../api/backend';
 import { toUserMessage } from '../api/errors';
-import { getTokens } from '../api/tokens';
+import { adoptNativeTokens, getTokens } from '../api/tokens';
+import { sparkWidget } from '../lib/native';
 import type { LiveAccount } from './api/account';
 import { apiSource } from './api';
 
@@ -71,8 +72,23 @@ export function useLive(enabled: boolean): Live | null {
 
   useEffect(() => {
     if (!enabled) return;
-    if (getTokens()) void loadAccount();
-    return setSessionExpiredHandler(forget);
+    const refreshWidget = () => sparkWidget()?.refreshNow().catch(() => undefined);
+    if (getTokens())
+      void adoptNativeTokens().then(() => {
+        void loadAccount();
+        void refreshWidget();
+      });
+    // Back from the background: take tokens the widget refreshed meanwhile, and update the widget's numbers.
+    const onShow = () => {
+      if (document.visibilityState !== 'visible' || !getTokens()) return;
+      void adoptNativeTokens().then(refreshWidget);
+    };
+    document.addEventListener('visibilitychange', onShow);
+    const stopExpired = setSessionExpiredHandler(forget);
+    return () => {
+      document.removeEventListener('visibilitychange', onShow);
+      stopExpired();
+    };
   }, [enabled, loadAccount, forget]);
 
   const read = useCallback(<T,>(key: string, load: () => Promise<T>): T | undefined => {

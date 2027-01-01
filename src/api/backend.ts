@@ -9,6 +9,7 @@
 import { createApiClient } from './client';
 import { API_BASE_URL, API_PREFIX, CONNECT_TIMEOUT_MS, REQUEST_TIMEOUT_MS, STELLA_TIMEOUT_MS } from './config';
 import { ApiError, NetworkError } from './errors';
+import { sparkWidget } from '../lib/native';
 import { clearTokens, getTokens, setTokens } from './tokens';
 
 const REFRESH_PATH = '/auth/refresh';
@@ -82,6 +83,19 @@ function refreshTokens(): Promise<boolean> {
     try {
       const tokens = getTokens();
       if (!tokens) return false;
+      const widget = sparkWidget();
+      if (widget) {
+        // The widget's worker refreshes too, so the native side does both, one after the other.
+        const next = await widget.refreshTokens().catch(() => {
+          throw new NetworkError();
+        });
+        if (next.accessToken && next.refreshToken) {
+          setTokens({ accessToken: next.accessToken, refreshToken: next.refreshToken });
+          return true;
+        }
+        clearTokens();
+        return false;
+      }
       const { data, error, response } = await api.POST('/api/v1/auth/refresh', { body: { refreshToken: tokens.refreshToken } });
       if (data) {
         setTokens({ accessToken: data.data.accessToken, refreshToken: data.data.refreshToken });

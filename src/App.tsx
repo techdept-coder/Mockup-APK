@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 
 import { CheckingSession } from './components/LiveStatus';
+import { WidgetSync } from './components/WidgetSync';
 import { useStore } from './mock/store';
 import { AlertsScreen } from './screens/alerts';
 import { AttentionScreen } from './screens/attention';
@@ -14,6 +15,7 @@ import {
   GoalsScreen,
   MetricsScreen,
   NotificationsScreen,
+  WidgetsScreen,
 } from './screens/customise';
 import { AddNumbersScreen, SetupScreen } from './screens/onboarding';
 import { ConnectPhorestScreen } from './screens/phorest';
@@ -53,6 +55,7 @@ export function App() {
 function PhoneApp() {
   return (
     <PhoneFrame>
+      <WidgetSync />
       <Routes>
         <Route path="/" element={<HomeRedirect />} />
         <Route path="/welcome" element={<WelcomeScreen />} />
@@ -83,6 +86,7 @@ function PhoneApp() {
           <Route path="/customise/brand" element={<BrandStudioScreen />} />
           <Route path="/customise/goals" element={<GoalsScreen />} />
           <Route path="/customise/notifications" element={<NotificationsScreen />} />
+          <Route path="/customise/widgets" element={<WidgetsScreen />} />
           <Route path="/customise/metrics" element={<MetricsScreen />} />
           <Route path="/customise/metrics/arrange" element={<ArrangeScreen />} />
           <Route path="/review" element={<ReviewScreen />} />

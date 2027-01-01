@@ -149,6 +149,7 @@ export function liveStore({ live, account, state, canNote, sampleSalon }: Contex
     session: account ? { user: account.user, isOnboarding: false } : null,
     salonsForUser,
     activeSalon,
+    widgetBranch: activeSalon ? (branch(activeSalon) ?? null) : undefined,
     pulseRange,
     teamRange,
     compareTo,

@@ -1,4 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="spark_night">#151563</color>
+    <color name="spark_navy">#121672</color>
+    <color name="spark_periwinkle">#5251D4</color>
+    <color name="spark_gold_light">#FFC86B</color>
+    <color name="spark_pink_light">#FFB3DE</color>
+    <color name="widget_ink">#FFFFFF</color>
+    <color name="widget_ink_muted">#C9CBFF</color>
+    <color name="widget_glass">#29FFFFFF</color>
 </resources>

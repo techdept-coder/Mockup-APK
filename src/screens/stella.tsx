@@ -79,7 +79,7 @@ const DEMO_THINKING_MS = 900;
 
 /** With `demo`, types and asks the first suggestion by itself, for the preview on the welcome page. */
 export function StellaScreen({ demo = false }: { demo?: boolean }) {
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const {
     live,
     session,
@@ -297,11 +297,12 @@ export function StellaScreen({ demo = false }: { demo?: boolean }) {
     if (!inCall && inThread && calledFrom.current && !calledFrom.current.isConnected) voiceBtn.current?.focus({ preventScroll: true });
   }, [inCall, inThread]);
 
-  function startCall(event: MouseEvent<HTMLButtonElement>) {
+  /** Without an event when Call Stella on the home screen widget opened the app. */
+  function startCall(event?: MouseEvent<HTMLButtonElement>) {
     if (demo || thinking || inCall) return;
     // Safari doesn't focus a tapped button, and the call returns focus to whatever had it.
-    calledFrom.current = event.currentTarget;
-    event.currentTarget.focus({ preventScroll: true });
+    calledFrom.current = event?.currentTarget ?? voiceBtn.current;
+    event?.currentTarget.focus({ preventScroll: true });
     const preview = createVoicePreview({
       firstName,
       questions: suggestions,
@@ -311,6 +312,22 @@ export function StellaScreen({ demo = false }: { demo?: boolean }) {
     setInCall(true);
     preview.start();
   }
+
+  const callParam = params.get('call');
+  useEffect(() => {
+    if (!callParam || demo) return;
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.delete('call');
+        return next;
+      },
+      { replace: true },
+    );
+    startCall();
+    // Once for each tap on the widget, which sends a new value.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [callParam]);
 
   function finishCall(turns: VoiceTurn[]) {
     const next = turns.flatMap((turn, index) => [
