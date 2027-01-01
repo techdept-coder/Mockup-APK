@@ -1,92 +1,105 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/metric_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/tile_bg_green"
-    android:orientation="vertical"
-    android:padding="14dp">
+    android:background="@drawable/tile_bg_blue"
+    android:clipToOutline="true">
+
+    <ImageView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="centerCrop"
+        android:src="@drawable/bg_strands_square" />
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
-
-        <ImageView
-            android:id="@+id/metric_icon"
-            android:layout_width="34dp"
-            android:layout_height="34dp"
-            android:background="@drawable/tile_chip"
-            android:importantForAccessibility="no"
-            android:padding="8dp"
-            android:src="@drawable/ic_metric_revenue" />
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:padding="14dp">
 
         <LinearLayout
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="10dp"
-            android:layout_weight="1"
-            android:orientation="vertical">
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
-            <TextView
-                android:id="@+id/metric_label"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:text="Revenue"
-                android:textColor="@color/widget_ink"
-                android:textSize="14sp" />
+            <ImageView
+                android:id="@+id/metric_icon"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:background="@drawable/tile_chip"
+                android:importantForAccessibility="no"
+                android:padding="8dp"
+                android:src="@drawable/ic_metric_revenue" />
 
-            <TextView
-                android:id="@+id/metric_sub"
-                android:layout_width="match_parent"
+            <LinearLayout
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:maxLines="2"
-                android:textColor="#D9FFFFFF"
-                android:textSize="11sp" />
+                android:layout_marginStart="10dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/metric_label"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="Revenue"
+                    android:textColor="@color/widget_ink"
+                    android:textSize="14sp" />
+
+                <TextView
+                    android:id="@+id/metric_sub"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="2"
+                    android:textColor="#D9FFFFFF"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <ImageView
+                android:id="@+id/metric_open"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:background="@drawable/tile_open"
+                android:contentDescription="Open in Spark Pulse"
+                android:padding="8dp"
+                android:src="@drawable/ic_metric_open" />
         </LinearLayout>
 
         <ImageView
-            android:id="@+id/metric_open"
-            android:layout_width="34dp"
-            android:layout_height="34dp"
-            android:background="@drawable/tile_open"
-            android:contentDescription="Open in Spark Pulse"
-            android:padding="8dp"
-            android:src="@drawable/ic_metric_open" />
+            android:id="@+id/metric_visual"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="8dp"
+            android:layout_weight="1"
+            android:importantForAccessibility="no"
+            android:scaleType="fitCenter" />
+
+        <TextView
+            android:id="@+id/metric_value"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:fontFamily="sans-serif-medium"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:text="—"
+            android:textColor="@color/widget_ink"
+            android:textSize="40sp" />
+
+        <TextView
+            android:id="@+id/metric_note"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:maxLines="1"
+            android:textColor="#D9FFFFFF"
+            android:textSize="11sp"
+            android:visibility="gone" />
     </LinearLayout>
-
-    <ImageView
-        android:id="@+id/metric_visual"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_marginTop="8dp"
-        android:layout_weight="1"
-        android:importantForAccessibility="no"
-        android:scaleType="fitCenter" />
-
-    <TextView
-        android:id="@+id/metric_value"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:fontFamily="sans-serif-medium"
-        android:gravity="center"
-        android:includeFontPadding="false"
-        android:maxLines="1"
-        android:text="—"
-        android:textColor="@color/widget_ink"
-        android:textSize="40sp" />
-
-    <TextView
-        android:id="@+id/metric_note"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center"
-        android:maxLines="1"
-        android:textColor="#D9FFFFFF"
-        android:textSize="11sp"
-        android:visibility="gone" />
-</LinearLayout>
+</FrameLayout>
