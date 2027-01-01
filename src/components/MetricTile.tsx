@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 
 import type { KpiKey, PulseKpi } from '../lib/types';
+import { STRANDS_SQUARE, STRANDS_WIDE } from '../lib/widgetStrands';
 import { Icons } from './Icons';
 
 type Visual = 'line' | 'bars' | 'gauge' | 'dots';
@@ -195,6 +196,38 @@ function goalText(kpi: PulseKpi, goal: number): string {
   return kpi.higherIsBetter ? `of ${amount} goal` : `goal: under ${amount}`;
 }
 
+const strandImages = new Map<boolean, string>();
+
+/** The strands drawn once into a picture. Android's WebView leaves parts of the page blank when it draws them as SVG. */
+function strandImage(wide: boolean): string {
+  const cached = strandImages.get(wide);
+  if (cached !== undefined) return cached;
+  const [width, height] = wide ? [400, 200] : [200, 200];
+  const scale = 2;
+  const canvas = document.createElement('canvas');
+  canvas.width = width * scale;
+  canvas.height = height * scale;
+  const context = canvas.getContext('2d');
+  if (!context) return '';
+  context.scale(scale, scale);
+  context.lineCap = 'round';
+  for (const strand of wide ? STRANDS_WIDE : STRANDS_SQUARE) {
+    context.globalAlpha = strand.alpha;
+    context.strokeStyle = strand.color;
+    context.lineWidth = strand.width;
+    context.stroke(new Path2D(strand.d));
+  }
+  const image = canvas.toDataURL('image/png');
+  strandImages.set(wide, image);
+  return image;
+}
+
+/** The faint hair strands behind the widget and the tiles. */
+export function WidgetStrands({ wide = false }: { wide?: boolean }) {
+  const image = strandImage(wide);
+  return image ? <img className="widget-strands" src={image} alt="" aria-hidden /> : null;
+}
+
 /** One home screen tile, drawn in the app to show what it will look like. */
 export function MetricTile({ kpi, currency, against, tone, dim = false }: { kpi: PulseKpi; currency: string; against: string; tone?: string; dim?: boolean }) {
   const style = TILE_STYLES[kpi.key];
@@ -204,6 +237,7 @@ export function MetricTile({ kpi, currency, against, tone, dim = false }: { kpi:
   const showGoal = goal !== null && (style.visual === 'gauge' || style.visual === 'dots');
   return (
     <div className={`metric-tile tone-${chosen.key} ${dim ? 'is-dim' : ''}`}>
+      <WidgetStrands />
       <div className="metric-tile-head">
         <span className="metric-tile-icon">{TILE_ICONS[kpi.key]}</span>
         <span className="metric-tile-names">

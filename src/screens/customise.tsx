@@ -4,7 +4,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import type { Schemas } from '../api/client';
 import { GradientControl } from '../components/GradientControl';
 import { Icons } from '../components/Icons';
-import { MetricTile, TILE_STYLES, TILE_TONES } from '../components/MetricTile';
+import { MetricTile, TILE_STYLES, TILE_TONES, WidgetStrands } from '../components/MetricTile';
 import { Button, Card, Field, ScreenHeader, SegmentedControl, StatusBadge, UserAvatar } from '../components/ui';
 import { brandVars } from '../lib/brand';
 import { CONTEXT_COUNT, answeredCount } from '../lib/businessContext';
@@ -398,6 +398,7 @@ export function WidgetsScreen() {
       <ScreenHeader title="Widgets" subtitle="Revenue and Stella outside the app" onBack={() => navigate('/customise')} />
 
       <div className="hero widget-preview" aria-label="Widget preview">
+        <WidgetStrands wide />
         <div className="row">
           <span className="caption hero-ink-muted grow">Revenue this week</span>
           <span className="caption hero-ink-muted">{preview.updated}</span>
