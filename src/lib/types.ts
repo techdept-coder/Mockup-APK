@@ -158,6 +158,10 @@ export interface RevenueLine {
   amount: number;
   quantity?: number;
   serviceCategory?: string;
+  /** The stylist who did it, when the bill says. */
+  stylistId?: string;
+  /** Which of a stylist report's sales categories it counts toward, when it was matched by name. */
+  mixLabel?: string;
 }
 
 export interface RevenueTransaction {

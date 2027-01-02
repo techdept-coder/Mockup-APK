@@ -8,6 +8,7 @@ import type {
   KpiBreakdownData,
   KpiKey,
   PulseKpi,
+  RevenueLine,
   RevenueTransaction,
   Salon,
   StylistGoalKey,
@@ -86,6 +87,7 @@ export function recordsBetween(salon: Salon, { start, end }: Dates): KpiBreakdow
 }
 
 export type Records = Pick<KpiBreakdownData, 'transactions' | 'visits' | 'shifts' | 'cancellations'>;
+export type StylistRecords = Pick<Records, 'transactions' | 'visits' | 'shifts'>;
 
 export function within(data: KpiBreakdownData, start: string, end: string, stylistId?: string): Records {
   const keep = <T extends { date: string; stylistId: string }>(rows: T[]) =>
@@ -225,10 +227,13 @@ export function mockRankings(
   };
 }
 
+/** Whether a line is part of one of the report's sales categories. */
+export const countsToward = (line: RevenueLine, mixLabel: string) => (line.mixLabel ?? (line.kind === 'RETAIL' ? 'Retail' : line.name)) === mixLabel;
+
 /** What a bill put toward one part of the service mix. "Retail" is every product on it. */
 export function amountToward(bill: RevenueTransaction, mixLabel: string): number {
   return total(
-    bill.lines.filter((line) => (line.kind === 'RETAIL' ? mixLabel === 'Retail' : line.name === mixLabel)),
+    bill.lines.filter((line) => countsToward(line, mixLabel)),
     (line) => line.amount,
   );
 }

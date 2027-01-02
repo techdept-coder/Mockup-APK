@@ -25,7 +25,8 @@ import { goalColor } from '../lib/kpis';
 import { printReport } from '../lib/share';
 import type { PulseKpi, StylistGoalKey, StylistKpiRead, StylistReport } from '../lib/types';
 import { useStore } from '../mock/store';
-import { amountToward, firstNameOf, stylistQuestions, stylistRecords } from '../mock/stylists';
+import { amountToward, countsToward, firstNameOf, stylistQuestions } from '../mock/stylists';
+import { OTHER_SERVICES } from '../lib/serviceCategory';
 
 const KPI_PATHS: Record<StylistGoalKey, string> = {
   REVENUE: 'revenue',
@@ -283,17 +284,28 @@ export function StylistDetailScreen() {
   const { stylistId = '', detail = '' } = useParams();
   const [params] = useSearchParams();
   const navigate = useNavigate();
-  const { activeSalon, stylistReport } = useStore();
+  const { activeSalon, stylistReport, stylistRecords } = useStore();
   const [openId, setOpenId] = useState<string | null>(null);
   const [outcome, setOutcome] = useState<Outcome>('all');
   const report = stylistReport(stylistId);
   if (!report || !activeSalon) return <MissingStylist />;
 
   const { currency } = report;
-  const { transactions, visits, shifts } = stylistRecords(activeSalon, stylistId, report);
-  const firsts = visits.filter((visit) => visit.firstVisit);
   const subtitle = `${shortName(report.stylist.displayName)} · ${formatSpan(report.start, report.end)}`;
   const back = () => navigate(`/reports/stylist/${stylistId}`);
+  const records = stylistRecords(stylistId, report);
+  if (!records) {
+    return (
+      <div className="stylist-detail" data-dev="stylist.detail">
+        <ScreenHeader title={report.stylist.displayName} subtitle={subtitle} onBack={back} />
+        <Card>
+          <p className="body muted">Loading bills…</p>
+        </Card>
+      </div>
+    );
+  }
+  const { transactions, visits, shifts } = records;
+  const firsts = visits.filter((visit) => visit.firstVisit);
   const list = { currency, openId, onOpen: setOpenId, hideStylist: true };
   const kpi = report.kpis.find((item) => pathOf(item) === detail);
 
@@ -371,18 +383,27 @@ export function StylistDetailScreen() {
   const mix = detail === 'service' ? report.mix.find((item) => item.label === service) : undefined;
   if (mix) {
     const bills = transactions.filter((bill) => amountToward(bill, mix.label) > 0);
+    const matched = mix.label !== 'Retail' && transactions.some((bill) => bill.lines.some((line) => line.mixLabel));
+    const unmatched = transactions.filter((bill) => !bills.includes(bill) && bill.lines.some((line) => line.mixLabel === OTHER_SERVICES)).length;
     return (
       <div className="stylist-detail" data-dev="stylist.detail">
         <ScreenHeader title={mix.label} subtitle={subtitle} onBack={back} />
         <Card>
           <div className="metric">{formatGoal(Math.round(mix.amount), 'currency', currency)}</div>
           <p className="caption muted">{formatWholePercent(mix.share * 100)} of {firstNameOf(report.stylist.displayName)}’s sales</p>
+          {matched ? (
+            <p className="caption muted">
+              Matched by service name.
+              {unmatched ? ` ${plural(unmatched, 'bill')} with other services ${unmatched === 1 ? 'isn’t' : 'aren’t'} shown.` : ''}
+            </p>
+          ) : null}
           <TransactionList
             {...list}
             kpiKey="REVENUE"
             title={plural(bills.length, 'bill')}
             transactions={bills}
             amountOf={(bill) => amountToward(bill, mix.label)}
+            lead={(line) => countsToward(line, mix.label)}
           />
         </Card>
       </div>

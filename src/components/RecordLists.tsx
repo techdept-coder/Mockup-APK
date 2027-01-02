@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { formatDate, formatDayMonth, formatValue } from '../lib/format';
-import type { CancelledAppointmentRecord, RevenueTransaction, ShiftRecord, VisitRecord } from '../lib/types';
+import type { CancelledAppointmentRecord, RevenueLine, RevenueTransaction, ShiftRecord, VisitRecord } from '../lib/types';
 import { Collapse } from './Collapse';
 import { ContactActions } from './ContactActions';
 import { Icons } from './Icons';
@@ -92,6 +92,7 @@ export function TransactionList({
   kpiKey,
   transactions,
   amountOf,
+  lead,
   currency,
   ...list
 }: ListProps & {
@@ -99,6 +100,8 @@ export function TransactionList({
   transactions: RevenueTransaction[];
   /** Shows part of each bill, such as one service, in place of its total. */
   amountOf?: (bill: RevenueTransaction) => number;
+  /** Which line names the bill, when it isn't the first. */
+  lead?: (line: RevenueLine) => boolean;
 }) {
   const money = (amount: number) => formatValue(amount, 'currency', currency);
   return (
@@ -108,7 +111,7 @@ export function TransactionList({
       empty="No transactions in this range."
       toRow={(tx) => {
         const retail = kpiKey === 'RETAIL_PERCENTAGE';
-        const main = (retail ? tx.lines.find((line) => line.kind !== 'SERVICE') : null) ?? tx.lines[0];
+        const main = (lead ? tx.lines.find(lead) : retail ? tx.lines.find((line) => line.kind !== 'SERVICE') : null) ?? tx.lines[0];
         const more = tx.lines.length - 1;
         return {
           name: tx.clientName,

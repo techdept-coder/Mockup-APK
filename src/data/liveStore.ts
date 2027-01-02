@@ -16,6 +16,7 @@ import { branchOf, type LiveAccount } from './api/account';
 import { liveAttention } from './api/attention';
 import { computedBreakdown, computedDashboard, computedDayKpis, computedDetail, computedRankings, loadRecords, type Records, type RecordsFor } from './api/computed';
 import { API_COMPARE, apiCanAnswer, breakdownOf, focusOf, granularityFor, loadKpiDetail, type CompareQuery, type DatesLabels, type KpiDetail } from './api/kpis';
+import { forStylist, toRecords } from './api/records';
 import { loadReport, loadReports } from './api/reports';
 import { loadRankings, loadStylistReport, type Rankings } from './api/team';
 import type { Live } from './live';
@@ -25,6 +26,7 @@ const liveRange = (range: DateRangeSelection): DateRangeSelection => (DATE_RANGE
 
 /** One breakdown per response, so screens get the same object on every render until the numbers change. */
 const breakdowns = new WeakMap<KpiDetail, KpiBreakdownData>();
+const withLists = new WeakMap<KpiBreakdownData, { records: Records; made: KpiBreakdownData }>();
 
 const AGAINST: Record<Granularity, string> = { WEEK: 'vs. the week before', FOUR_WEEKS: 'vs. the 4 weeks before', TWELVE_WEEKS: 'vs. the 12 weeks before' };
 
@@ -161,13 +163,24 @@ export function liveStore({ live, account, state, canNote, sampleSalon }: Contex
     dashboard: (granularity = 'WEEK') => (activeSalon ? dashboardFor(activeSalon, granularity) : null),
     kpiBreakdown: (key, focus) => {
       if (!activeSalon) return null;
-      if (!pulseFromApi) return computedBreakdown(activeSalon, key, pulseWindow, pulseRange.key, compareTo, recordsFor(activeSalon), focus);
-      if (focus && API_COMPARE.kpis) {
+      let data: KpiBreakdownData | null;
+      if (!pulseFromApi) data = computedBreakdown(activeSalon, key, pulseWindow, pulseRange.key, compareTo, recordsFor(activeSalon), focus);
+      else if (focus && API_COMPARE.kpis) {
         const { dates, labels } = focusOn(focus);
-        return kpiFor(activeSalon, key, dates, labels);
+        data = kpiFor(activeSalon, key, dates, labels);
+      } else {
+        const whole = kpiFor(activeSalon, key);
+        data = whole && focus ? focusOf(whole, focus) : whole;
       }
-      const data = kpiFor(activeSalon, key);
-      return data && focus ? focusOf(data, focus) : data;
+      if (!data) return null;
+      // The totals carry no bills or visits, so the lists come from the tickets and visits for the same dates.
+      const records = recordsFor(activeSalon)(data.start, data.end);
+      if (!records) return data;
+      const known = withLists.get(data);
+      if (known?.records === records) return known.made;
+      const made = { ...data, ...toRecords(records, activeSalon.timezone) };
+      withLists.set(data, { records, made });
+      return made;
     },
     revenueBreakdown: () => null,
     dayKpis: (day) => {
@@ -254,6 +267,13 @@ export function liveStore({ live, account, state, canNote, sampleSalon }: Contex
       if (!activeSalon) return null;
       const rank = rankingsFor(activeSalon)?.items.find((item) => item.stylist.id === stylistId)?.rank ?? 0;
       return live.read<StylistReport>(`stylist|${activeSalon.id}|${stylistId}|${teamGrain}`, () => loadStylistReport(activeSalon, stylistId, branch(activeSalon), teamGrain, rank)) ?? null;
+    },
+    stylistRecords: (stylistId, report) => {
+      if (!activeSalon) return null;
+      const records = recordsFor(activeSalon)(report.start, report.end);
+      if (!records) return null;
+      const mine = forStylist(records, activeSalon.timezone, stylistId, report.mix.map((item) => item.label));
+      return { ...mine, shifts: [] };
     },
     reportsForSalon: () => reports,
     reportById: (id) => {

@@ -111,6 +111,7 @@ import {
   settledReturns,
   stylistQuestions,
   stylistRecords,
+  type StylistRecords,
   type TeamRead,
 } from './stylists';
 import { absencesKey, awayDuring, emptyDays, timeOffNote, type EmptyDay, type TimeOffNote } from './timeOff';
@@ -402,6 +403,8 @@ export interface StoreValue extends Persisted {
   rankings: () => ReturnType<typeof mockRankings> | null;
   teamRead: () => TeamRead | null;
   stylistReport: (stylistId: string) => StylistReport | null;
+  /** The bills, visits and shifts behind a stylist's report. Null while they load. */
+  stylistRecords: (stylistId: string, report: StylistReport) => StylistRecords | null;
   /** Adds a working link to this report, unless one like it is already on. */
   createShareLink: (report: StylistReport, includeNote: boolean, ownerNote: OwnerNote | null) => void;
   /** Turns off every link to this stylist's report for these dates and comparison. */
@@ -867,6 +870,7 @@ export function StoreProvider({ children, sample }: { children: ReactNode; sampl
     rankings: () => (activeSalon ? mockRankings(activeSalon, state.teamRange, state.teamCompareTo) : null),
     teamRead: () => (activeSalon ? mockTeamRead(activeSalon, state.teamRange, state.teamCompareTo) : null),
     stylistReport: (stylistId) => (activeSalon ? mockStylistReport(activeSalon, stylistId, state.teamRange, state.teamCompareTo) : null),
+    stylistRecords: (stylistId, report) => (activeSalon ? stylistRecords(activeSalon, stylistId, report) : null),
     createShareLink: (report, includeNote, ownerNote) => {
       const link: ShareLink = { code: newShareCode(state.shareLinks), on: true, includeNote, ownerNote, createdAt: new Date().toISOString(), report };
       commit((prev) =>
