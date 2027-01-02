@@ -71,7 +71,7 @@ function FocusMetricCard({
             <div className="body-strong">{kpi.label}</div>
             <div className="caption muted">{periodLabel}</div>
           </div>
-          <span className={`focus-status ${kpi.status.toLowerCase()}`}>{statusCopy(kpi.status)}</span>
+          <span className={`focus-status ${kpi.status.toLowerCase()}`}>{kpi.unavailable ?? statusCopy(kpi.status)}</span>
         </div>
         <div className="focus-value" style={{ color }}>
           {formatKpiValue(kpi.value, kpi.unit, currency)}

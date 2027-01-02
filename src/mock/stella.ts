@@ -1,7 +1,7 @@
-import { dayCount } from '../lib/dates';
+import { comparedWords, dayCount, formatSpan, periodWords } from '../lib/dates';
 import { computeDelta, formatGapToGoal, formatKpiValue, formatShortDay } from '../lib/format';
 import { KPI_INFO } from '../lib/kpis';
-import type { Absence, Dashboard, KpiBreakdownData, KpiKey, PulseKpi, RevenueTransaction } from '../lib/types';
+import type { Absence, CompareTo, Comparison, Dashboard, DateWindow, KpiBreakdownData, KpiKey, PulseKpi, RevenueTransaction } from '../lib/types';
 import type { CauseFact, CauseMover, StellaCause } from './causes';
 import { answerKnown, correction, matchKpi, opening, type Asking } from './stellaKnowledge';
 import type { TeamRead } from './stylists';
@@ -67,9 +67,13 @@ export interface StellaReply {
   draft?: TimeOffDraft;
   /** A day with nothing booked, asked about after the answer. A call leaves it out, since it can't save. */
   emptyDay?: EmptyDay;
+  /** The chat this answer belongs to. Null when Stella answered on the phone and the chat has no ID yet. */
+  conversationId?: string | null;
 }
 
 export interface StellaAskContext {
+  /** The chat on screen, so the answer follows from it. Omitted or null starts a new one. */
+  conversationId?: string | null;
   /** Asked from the Pulse breakdown, about the salon's score. */
   bpm?: boolean;
   kpiKey?: KpiKey | null;
@@ -330,6 +334,25 @@ export function revenueQuestion(data: Dashboard): string {
   const revenue = kpiOf(data, 'REVENUE');
   const direction = (revenue && computeDelta(revenue)?.direction) ?? 'down';
   return `Why is revenue ${direction === 'flat' ? 'steady' : direction}?`;
+}
+
+/**
+ * For the revenue card on Pulse, with the dates and what they're compared with, so Stella answers about what's on
+ * screen: "Why is revenue down 8% this week so far (28 Dec 2026 – 1 Jan 2027, $13,974) compared with the same days last
+ * week (21 – 25 Dec 2026, $15,195)?"
+ */
+export function revenueQuestionOn(data: Dashboard, range: DateWindow, compareTo: CompareTo, comparison: Comparison, soFar: boolean): string {
+  const revenue = kpiOf(data, 'REVENUE');
+  const delta = revenue && computeDelta(revenue);
+  if (!revenue || revenue.value === null || revenue.previousValue === null || !delta) return revenueQuestion(data);
+  const money = (value: number) => formatKpiValue(value, 'currency', data.currency);
+  const move = delta.direction === 'flat' ? 'steady' : `${delta.direction} ${Math.round(Math.abs(delta.amount))}%`;
+  const words = periodWords(range.label);
+  const period = `${/^last \d/.test(words) ? `over the ${words}` : words}${soFar ? ' so far' : ''}`;
+  const against = comparedWords(range, compareTo).replace(/^on /, '');
+  const compared = soFar && compareTo === 'PREVIOUS' ? `the same days ${against.replace(/^the /, '')}` : against;
+  const tense = soFar || range.label === 'Today' ? 'is' : 'was';
+  return `Why ${tense} revenue ${move} ${period} (${formatSpan(data.period.start, data.period.end)}, ${money(revenue.value)}) compared with ${compared} (${formatSpan(comparison.start, comparison.end)}, ${money(revenue.previousValue)})?`;
 }
 
 /** Questions to start from. `concern` is what needs the owner most, so Stella raises it first. */

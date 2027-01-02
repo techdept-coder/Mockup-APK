@@ -10,3 +10,4 @@ dist
 *.keystore
 *.jks
 *.apk
+!docs/Spark-Pulse-live.apk

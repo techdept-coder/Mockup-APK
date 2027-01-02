@@ -95,6 +95,8 @@ export interface PulseKpi {
   higherIsBetter: boolean;
   status: KpiStatus;
   trend: TrendPoint[];
+  /** Why there is no value for these dates, such as "Not available for these dates". */
+  unavailable?: string;
 }
 
 export interface DateRangeSelection {
@@ -126,6 +128,8 @@ export interface Dashboard {
   comparison?: Comparison;
   kpis: PulseKpi[];
   attention: KpiKey[];
+  /** How the numbers were arrived at, when not by Salon Pulse itself: "Worked out from visits and tickets". */
+  note?: string;
 }
 
 export interface RevenueBar {
@@ -154,6 +158,10 @@ export interface RevenueLine {
   amount: number;
   quantity?: number;
   serviceCategory?: string;
+  /** The stylist who did it, when the bill says. */
+  stylistId?: string;
+  /** Which of a stylist report's sales categories it counts toward, when it was matched by name. */
+  mixLabel?: string;
 }
 
 export interface RevenueTransaction {

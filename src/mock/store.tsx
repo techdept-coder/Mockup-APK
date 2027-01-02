@@ -8,6 +8,11 @@ import {
   type ReactNode,
 } from 'react';
 
+import { DATA_MODE } from '../api/config';
+import { toUserMessage } from '../api/errors';
+import { apiSource } from '../data/api';
+import { useLive } from '../data/live';
+import { liveStore } from '../data/liveStore';
 import { DEFAULT_PULSE_RANGE, DEFAULT_TEAM_RANGE, addDays, dayCount, periodWords, resolveRange, startOfWeek, utcToday } from '../lib/dates';
 import { localToday } from '../lib/trial';
 import { DEFAULT_NOTIFICATIONS } from '../lib/notifications';
@@ -41,6 +46,7 @@ import type {
   OwnerNote,
   SalonSetup,
   ShareLink,
+  Stylist,
   StylistReport,
   UiMode,
   User,
@@ -92,6 +98,7 @@ import {
   type StellaReason,
   type StellaReply,
 } from './stella';
+import { saveChat, searchChats, type OpenChat, type StellaChat, type StellaChatSummary } from './stellaChats';
 import { isUrgent, matchKpi, referOn } from './stellaKnowledge';
 import {
   firstNameOf,
@@ -104,6 +111,7 @@ import {
   settledReturns,
   stylistQuestions,
   stylistRecords,
+  type StylistRecords,
   type TeamRead,
 } from './stylists';
 import { absencesKey, awayDuring, emptyDays, timeOffNote, type EmptyDay, type TimeOffNote } from './timeOff';
@@ -111,7 +119,7 @@ import { absenceFrom, answerWhoWasAway, denyTimeOff, habitAnswer, howToNote, not
 
 const STORAGE_KEY = 'salon-pulse-web-prototype-v2';
 
-interface Persisted {
+export interface Persisted {
   session: SessionState | null;
   activeSalonId: string | null;
   quests: QuestWeek[];
@@ -149,6 +157,10 @@ interface Persisted {
   contexts: Record<string, BusinessContext>;
   /** People who signed up here, by email, so they can sign back in to their own salon. */
   accounts: Record<string, User>;
+  /** Stella chats kept on the phone by the sample build, newest first, by salon id. The API keeps its own. */
+  savedStellaChats: Record<string, StellaChat[]>;
+  /** The chat Stella reopens until New chat is tapped, by salon id. */
+  openStellaChats: Record<string, string | null>;
 }
 
 function defaults(): Persisted {
@@ -186,6 +198,8 @@ function defaults(): Persisted {
     setups: {},
     contexts: {},
     accounts: {},
+    savedStellaChats: {},
+    openStellaChats: {},
   };
 }
 
@@ -317,12 +331,17 @@ function newShareCode(links: ShareLink[]): string {
   }
 }
 
-interface StoreValue extends Persisted {
+export interface StoreValue extends Persisted {
+  /** Set with `VITE_DATA=api`: what the live API is still loading, or what failed. */
+  live: { checking: boolean; loading: boolean; error: string | null; retry: () => void } | null;
   salonsForUser: Salon[];
   activeSalon: Salon | null;
-  signIn: (email: string) => void;
-  /** False when the email already has an account here. */
-  signUp: (name: string, email: string) => boolean;
+  /** The live branch the home screen widget follows, null for the whole organisation. Not set for sample salons. */
+  widgetBranch?: string | null;
+  /** Gives back why it failed, or null once signed in. The sample accounts take any password. */
+  signIn: (email: string, password: string) => Promise<string | null>;
+  /** Gives back why it failed, such as the email already having an account, or null once signed up. */
+  signUp: (name: string, email: string, password: string, salonName: string) => Promise<string | null>;
   /** Who an email signs in as. */
   userFor: (email: string) => User;
   signOut: () => void;
@@ -357,6 +376,22 @@ interface StoreValue extends Persisted {
   stellaKpiRead: (key: KpiKey, focus?: { start: string; end: string } | null, periodLabel?: string) => StellaKpiRead | null;
   stellaSuggestions: (context?: StellaAskContext) => string[];
   stellaAsk: (question: string, context?: StellaAskContext) => StellaReply | null;
+  /** The same answer, for the chat. With the live API she can take a while. */
+  stellaAnswer: (question: string, context?: StellaAskContext) => Promise<StellaReply | null>;
+  /** The chat Stella shows for the active salon until New chat. `loading` while it is read back after a relaunch. */
+  stellaChat: OpenChat & { loading: boolean };
+  /** Keeps the chat on screen, so going back to Stella shows it. */
+  keepStellaChat: (chat: OpenChat) => void;
+  newStellaChat: () => void;
+  /** Makes a chat from History the open one. Null when it can't be read. */
+  openStellaChat: (id: string) => Promise<OpenChat | null>;
+  /** History, most recent first. Null while it loads. */
+  stellaChats: (search: string) => StellaChatSummary[] | null;
+  deleteStellaChat: (id: string) => void;
+  /** The active salon's stylists. */
+  stylists: () => Stylist[];
+  /** The salon Analytics reads. With the live API it is the sample salon, since the API has no analytics. */
+  analyticsSalon: Salon | null;
   questWeek: QuestWeek | null;
   setQuestStatus: (id: string, status: Quest['status']) => void;
   /** `kpi` is the number it helps. Without it, the words decide. */
@@ -368,6 +403,8 @@ interface StoreValue extends Persisted {
   rankings: () => ReturnType<typeof mockRankings> | null;
   teamRead: () => TeamRead | null;
   stylistReport: (stylistId: string) => StylistReport | null;
+  /** The bills, visits and shifts behind a stylist's report. Null while they load. */
+  stylistRecords: (stylistId: string, report: StylistReport) => StylistRecords | null;
   /** Adds a working link to this report, unless one like it is already on. */
   createShareLink: (report: StylistReport, includeNote: boolean, ownerNote: OwnerNote | null) => void;
   /** Turns off every link to this stylist's report for these dates and comparison. */
@@ -465,6 +502,8 @@ export function StoreProvider({ children, sample }: { children: ReactNode; sampl
   const [own, setState] = useState<Persisted>(() => (sample ? defaults() : load()));
   const state = useMemo(() => (sample ? { ...own, ...sample } : own), [own, sample]);
   const isSample = Boolean(sample);
+  // Previews always show the sample salons, whatever the build reads.
+  const live = useLive(DATA_MODE === 'api' && !isSample);
 
   const commit = useCallback((updater: (prev: Persisted) => Persisted) => {
     setState((prev) => {
@@ -473,6 +512,9 @@ export function StoreProvider({ children, sample }: { children: ReactNode; sampl
       return next;
     });
   }, [isSample]);
+
+  // The chat on screen for each salon, as it was left, while the app runs.
+  const [openChats, setOpenChats] = useState<Record<string, OpenChat>>({});
 
   // Keeps other tabs in step, so a link turned off here also closes where it is open.
   useEffect(() => {
@@ -595,10 +637,11 @@ export function StoreProvider({ children, sample }: { children: ReactNode; sampl
 
   const value: StoreValue = {
     ...state,
+    live: null,
     salonsForUser,
     activeSalon,
     userFor,
-    signIn: (email) => {
+    signIn: async (email) => {
       const own = state.accounts[email.trim().toLowerCase()];
       const user = userFor(email);
       commit((prev) => ({
@@ -606,10 +649,11 @@ export function StoreProvider({ children, sample }: { children: ReactNode; sampl
         session: { user, isOnboarding: Boolean(own) && !prev.setups[user.salonIds[0] ?? '']?.done },
         activeSalonId: user.salonIds[0] ?? null,
       }));
+      return null;
     },
-    signUp: (name, email) => {
+    signUp: async (name, email) => {
       const key = email.trim().toLowerCase();
-      if (state.accounts[key] || MOCK_USERS.some((user) => user.email.toLowerCase() === key)) return false;
+      if (state.accounts[key] || MOCK_USERS.some((user) => user.email.toLowerCase() === key)) return 'This email already has an account. Sign in instead.';
       const salon: Salon = {
         id: `salon_${Date.now()}`,
         name: '',
@@ -645,9 +689,12 @@ export function StoreProvider({ children, sample }: { children: ReactNode; sampl
           { salonId: salon.id, done: 0, total: 0, resetsOn: new Date().toISOString().slice(0, 10), streakWeeks: 0, items: [] },
         ],
       }));
-      return true;
+      return null;
     },
-    signOut: () => commit((prev) => ({ ...prev, session: null, activeSalonId: null })),
+    signOut: () => {
+      setOpenChats({});
+      commit((prev) => ({ ...prev, session: null, activeSalonId: null }));
+    },
     finishOnboarding: () =>
       commit((prev) => {
         if (!prev.session) return prev;
@@ -729,6 +776,19 @@ export function StoreProvider({ children, sample }: { children: ReactNode; sampl
       const concern = context?.kpiKey ? undefined : attention()?.needs[0]?.kpi.key;
       return mockStellaSuggestions(mockDashboardForRange(activeSalon.id, state.pulseRange, activeSalon, state.compareTo), context, concern);
     },
+    stellaAnswer: async (question, context) => {
+      const reply = value.stellaAsk(question, context);
+      return reply && { ...reply, conversationId: context?.conversationId ?? `chat_${Date.now()}` };
+    },
+    // Set below, once the active salon is known in either build.
+    stellaChat: { id: null, messages: [], loading: false },
+    keepStellaChat: () => undefined,
+    newStellaChat: () => undefined,
+    openStellaChat: async () => null,
+    stellaChats: () => null,
+    deleteStellaChat: () => undefined,
+    stylists: () => teamOf(activeSalon),
+    analyticsSalon: activeSalon,
     stellaAsk: (question, context) => {
       const reply = answerQuestion(question, context);
       if (!reply || !activeSalon || reply.offer || reply.draft || context?.stylistId || context?.bpm || !canNote) return reply;
@@ -810,6 +870,7 @@ export function StoreProvider({ children, sample }: { children: ReactNode; sampl
     rankings: () => (activeSalon ? mockRankings(activeSalon, state.teamRange, state.teamCompareTo) : null),
     teamRead: () => (activeSalon ? mockTeamRead(activeSalon, state.teamRange, state.teamCompareTo) : null),
     stylistReport: (stylistId) => (activeSalon ? mockStylistReport(activeSalon, stylistId, state.teamRange, state.teamCompareTo) : null),
+    stylistRecords: (stylistId, report) => (activeSalon ? stylistRecords(activeSalon, stylistId, report) : null),
     createShareLink: (report, includeNote, ownerNote) => {
       const link: ShareLink = { code: newShareCode(state.shareLinks), on: true, includeNote, ownerNote, createdAt: new Date().toISOString(), report };
       commit((prev) =>
@@ -891,6 +952,117 @@ export function StoreProvider({ children, sample }: { children: ReactNode; sampl
         ? (state.phorest[salonId] ?? { connected: false, businessId: '', lastSyncedAt: null })
         : { connected: false, businessId: '', lastSyncedAt: null },
   };
+
+  if (live) {
+    const sampleSalon = state.salons.find((salon) => salon.id === 'salon_tantrum');
+    Object.assign(value, {
+      ...liveStore({
+        live,
+        account: live.account,
+        state,
+        canNote: (salon) => canLogAbsences(live.account?.user.role ?? null, salon?.memberRole),
+        sampleSalon: sampleSalon ? measuredSalon(state, sampleSalon) : null,
+      }),
+      live: { checking: live.status === 'checking', loading: live.loading, error: live.error, retry: live.retry },
+      signIn: async (email: string, password: string) => {
+        try {
+          await live.signIn(email, password);
+          return null;
+        } catch (error) {
+          return toUserMessage(error);
+        }
+      },
+      signUp: async (name: string, email: string, password: string, salonName: string) => {
+        try {
+          await live.signUp(name, email, password, salonName);
+          return null;
+        } catch (error) {
+          return toUserMessage(error);
+        }
+      },
+      signOut: () => {
+        setOpenChats({});
+        commit((prev) => ({ ...prev, activeSalonId: null }));
+        void live.signOut();
+      },
+    } satisfies Partial<StoreValue>);
+  }
+
+  // Stella's chats. The API keeps them in the live build, and this phone keeps them in the sample build.
+  const chatSalon = value.activeSalon?.id ?? '';
+  const savedId = state.openStellaChats[chatSalon] ?? null;
+  const rememberOpen = (id: string | null) => {
+    if ((state.openStellaChats[chatSalon] ?? null) !== id) commit((prev) => ({ ...prev, openStellaChats: { ...prev.openStellaChats, [chatSalon]: id } }));
+  };
+  const restored = (): OpenChat & { loading: boolean } => {
+    const empty = { id: null, messages: [], loading: false };
+    if (!savedId) return empty;
+    if (!live) {
+      const chat = (state.savedStellaChats[chatSalon] ?? []).find((row) => row.id === savedId);
+      return chat ? { id: chat.id, messages: chat.messages, loading: false } : empty;
+    }
+    // A chat deleted elsewhere reads as a new one, not as an error.
+    const chat = live.read<StellaChat | false>(`stella-chat|${savedId}`, () => apiSource.loadStellaChat(savedId).catch(() => false as const));
+    if (chat === undefined) return { id: savedId, messages: [], loading: true };
+    return chat ? { id: chat.id, messages: chat.messages, loading: false } : empty;
+  };
+  Object.assign(value, {
+    stellaChat: openChats[chatSalon] ? { ...openChats[chatSalon], loading: false } : restored(),
+    keepStellaChat: (chat) => {
+      // Going back to Stella shows every answer in full, never typing again.
+      const kept = { id: chat.id, messages: chat.messages.map(({ typing: _typing, ...message }) => message) };
+      setOpenChats((prev) => ({ ...prev, [chatSalon]: kept }));
+      if (live) {
+        rememberOpen(chat.id);
+        return;
+      }
+      if (!chat.id) return;
+      const id = chat.id;
+      commit((prev) => ({
+        ...prev,
+        savedStellaChats: { ...prev.savedStellaChats, [chatSalon]: saveChat(prev.savedStellaChats[chatSalon] ?? [], id, chat.messages) },
+        openStellaChats: { ...prev.openStellaChats, [chatSalon]: id },
+      }));
+    },
+    newStellaChat: () => {
+      setOpenChats((prev) => ({ ...prev, [chatSalon]: { id: null, messages: [] } }));
+      rememberOpen(null);
+    },
+    openStellaChat: async (id) => {
+      let chat: OpenChat | null = null;
+      if (live) {
+        const loaded = await apiSource.loadStellaChat(id).catch(() => null);
+        if (loaded) live.put(`stella-chat|${id}`, loaded);
+        chat = loaded && { id: loaded.id, messages: loaded.messages };
+      } else {
+        const saved = (state.savedStellaChats[chatSalon] ?? []).find((row) => row.id === id);
+        chat = saved ? { id: saved.id, messages: saved.messages } : null;
+      }
+      if (!chat) return null;
+      const opened = chat;
+      setOpenChats((prev) => ({ ...prev, [chatSalon]: opened }));
+      rememberOpen(opened.id);
+      return opened;
+    },
+    stellaChats: (search) =>
+      live ? (live.read<StellaChatSummary[]>(`stella-chats|${search.trim()}`, () => apiSource.listStellaChats(search)) ?? null) : searchChats(state.savedStellaChats[chatSalon] ?? [], search),
+    deleteStellaChat: (id) => {
+      const open = openChats[chatSalon]?.id ?? savedId;
+      if (open === id) {
+        setOpenChats((prev) => ({ ...prev, [chatSalon]: { id: null, messages: [] } }));
+        rememberOpen(null);
+      }
+      if (live) {
+        void live.run(async () => {
+          await apiSource.deleteStellaChat(id);
+          live.drop('stella-chats|');
+          live.drop(`stella-chat|${id}`);
+        });
+        return;
+      }
+      commit((prev) => ({ ...prev, savedStellaChats: { ...prev.savedStellaChats, [chatSalon]: (prev.savedStellaChats[chatSalon] ?? []).filter((row) => row.id !== id) } }));
+    },
+  } satisfies Partial<StoreValue>);
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }

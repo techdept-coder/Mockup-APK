@@ -143,7 +143,7 @@ export function KpiCard({ kpi, currency, onClick }: { kpi: PulseKpi; currency: s
     <Card onClick={onClick} className={`kpi-card ${filled ? 'filled' : ''}`}>
       <span className="kpi-name">{kpi.label}</span>
       <span className="metric">{formatKpiValue(kpi.value, kpi.unit, currency)}</span>
-      {computeDelta(kpi) ? <DeltaText kpi={kpi} onPanel={filled} /> : <span className="delta-text flat">{kpi.value === null ? 'No data' : 'New'}</span>}
+      {computeDelta(kpi) ? <DeltaText kpi={kpi} onPanel={filled} /> : <span className="delta-text flat">{kpi.value === null ? (kpi.unavailable ?? 'No data') : 'New'}</span>}
       {kpi.target !== null ? (
         <span className="kpi-goal">
           <span className="track">

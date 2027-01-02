@@ -121,7 +121,7 @@ export function AllKpisScreen() {
     <div className="wide">
       <ScreenHeader
         title="Key metrics"
-        subtitle={formatPeriod(data.period)}
+        subtitle={data.note ? `${formatPeriod(data.period)} · ${data.note}` : formatPeriod(data.period)}
         onBack={() => navigate('/dashboard')}
       />
       <RangeChips value={pulseRange} onChange={setPulseRange} datesOpen={calendarOpen} onDatesOpenChange={setCalendarOpen} />
@@ -219,7 +219,7 @@ export function MetricDetailScreen() {
         : kpi.status === 'BELOW'
           ? 'Below goal'
           : kpi.status === 'NO_DATA'
-            ? 'No data'
+            ? (kpi.unavailable ?? 'No data')
             : null;
   const delta = computeDelta(kpi);
   const gap = formatGapToGoal(kpi, data.currency);
@@ -283,6 +283,7 @@ export function MetricDetailScreen() {
             </div>
             <div className="caption hero-ink-muted" style={{ marginTop: 4 }}>
               {periodLabel}
+              {data.note ? <span className="worked-out">{data.note}</span> : null}
             </div>
             <div className="numeral" style={{ marginTop: 8 }}>
               {formatKpiValue(kpi.value, kpi.unit, data.currency)}
@@ -695,7 +696,8 @@ function SalesKpiBreakdownBody({
       <CategoryView
         view={view}
         items={pieSlices}
-        hasRecords={baseTransactions.length > 0}
+        // The live API sends each stylist's total without the bills behind it.
+        hasRecords={baseTransactions.length > 0 || breakdown.stylists.length > 0}
         empty="Nothing sold in this range."
         centerValue={centerValue}
         centerLabel={centerLabel}

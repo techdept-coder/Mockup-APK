@@ -7,14 +7,16 @@ import { canAddQuests } from '../lib/roles';
 import { questFrom, type AttentionBrief, type AttentionItem, type AttentionLine, type AttentionPoint } from '../mock/attention';
 import { concernQuestion } from '../mock/stella';
 import { useStore } from '../mock/store';
+import { HairLoader } from './HairLoader';
 import { Icons } from './Icons';
 import { SparkStar } from './SparkMark';
 import { StellaStar } from './StellaStar';
 
 /** What needs the owner and what is working. Reads every record in both periods, so only when what it reads changes. */
 export function useAttention(): AttentionBrief | null {
-  const { activeSalon, pulseRange, compareTo, attention } = useStore();
-  return useMemo(attention, [activeSalon, pulseRange, compareTo]);
+  const { activeSalon, pulseRange, compareTo, attention, live } = useStore();
+  // Live numbers arrive after the first draw, so finishing a load counts as a change too.
+  return useMemo(attention, [activeSalon, pulseRange, compareTo, live?.loading]);
 }
 
 /** "↓ 9.8 pts vs. last week". Screen readers also hear whether that is better or worse, which the colour shows. */
@@ -201,7 +203,9 @@ export function QuestButton({ item, urgent, otherwise = null }: { item: Attentio
   const { session, activeSalon, questWeek, addQuest } = useStore();
   if (!canAddQuests(session?.user.role ?? null, activeSalon?.memberRole)) return otherwise;
   const quest = questFrom(item);
-  return questWeek?.items.some((row) => row.title === quest.title && row.status !== 'DISMISSED') ? (
+  // The API suggests its own quests, with their own titles, for the same numbers.
+  const added = questWeek?.items.some((row) => row.status !== 'DISMISSED' && (row.title === quest.title || (row.kpi === item.kpi.key && row.status === 'OPEN')));
+  return added ? (
     <button type="button" className="btn btn-secondary" onClick={() => navigate('/quests')}>
       <Icons.check size={18} />
       Added. View quests
@@ -238,8 +242,15 @@ function StellaNudge({ item }: { item: AttentionItem }) {
 /** On Pulse: the two numbers that need the owner most and the one going best. A bar shows its own period, and tapping anywhere else opens the details. */
 export function AttentionCard() {
   const navigate = useNavigate();
+  const { live } = useStore();
   const brief = useAttention();
-  if (!brief) return null;
+  if (!brief)
+    return live?.loading ? (
+      <section className="attn-card" aria-labelledby="attn-title">
+        <h2 id="attn-title">Needs attention</h2>
+        <HairLoader label="Reading your numbers…" />
+      </section>
+    ) : null;
   const { needs, working, tooFew, currency } = brief;
 
   return (

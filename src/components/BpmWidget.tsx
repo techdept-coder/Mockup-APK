@@ -1,6 +1,8 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 
+import { SampleBadge } from './LiveStatus';
+
 import { useTween } from '../lib/motion';
 import { BPM_DAYS, BPM_STATUS_LABELS, changeText, isScored, pendingText, type Bpm } from '../mock/bpm';
 import { useStore } from '../mock/store';
@@ -25,6 +27,7 @@ export function BpmWidget() {
           </span>
         </>
       )}
+      <SampleBadge what="Sample" />
     </button>
   );
 }

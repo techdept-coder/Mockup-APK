@@ -1,7 +1,9 @@
-import { Fragment, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { Fragment, useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 
+import { DATA_MODE } from '../api/config';
 import { Collapse } from '../components/Collapse';
+import { apiSource } from '../data/api';
 import { GenieArt } from '../components/GenieArt';
 import { Icons } from '../components/Icons';
 import { LivePulse, type LiveScreen } from '../components/LivePulse';
@@ -16,6 +18,9 @@ import { PRICE, TRIAL_DAYS } from '../lib/trial';
 import type { SalonTheme } from '../lib/types';
 import { DEFAULT_THEME, MOCK_USERS } from '../mock/fixtures';
 import { useStore } from '../mock/store';
+
+/** Real accounts on the Salon Pulse API, so none of the demo's shortcuts. */
+const IS_LIVE = DATA_MODE === 'api';
 
 interface Slide {
   title: string;
@@ -155,6 +160,8 @@ export function SignInScreen() {
   const [password, setPassword] = useState('');
   const [keep, setKeep] = useState(Boolean(known));
   const [forgot, setForgot] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
   const [accountsOpen, setAccountsOpen] = useState(false);
   const accountsRef = useRef<HTMLDivElement | null>(null);
 
@@ -167,10 +174,23 @@ export function SignInScreen() {
 
   if (session) return <Navigate to="/" replace />;
 
-  function enter(as: string) {
-    signIn(as);
+  async function enter(as: string) {
+    if (busy) return;
+    if (IS_LIVE && (!isEmail(as) || !password)) return setFailed('Enter your email and password.');
+    setBusy(true);
+    setFailed(null);
+    const problem = await signIn(as, password);
+    setBusy(false);
+    if (problem) return setFailed(problem);
     navigate('/');
   }
+
+  function forgotPassword() {
+    setForgot(true);
+    if (IS_LIVE && isEmail(email)) void apiSource.forgotPassword(email).catch(() => undefined);
+  }
+
+  const forgotText = !forgot ? null : !IS_LIVE ? 'Demo. Any password works.' : isEmail(email) ? 'If that email has an account, a reset link is on its way.' : 'Enter your email first.';
 
   return (
     <SetupFrame
@@ -182,9 +202,9 @@ export function SignInScreen() {
       title={known && email === known.email ? `Welcome back, ${known.name}!` : 'Welcome back!'}
       text="See how your salon is doing."
       onSubmit={() => {
-        const user = userFor(email);
-        remember(keep && email.trim() ? { email: email.trim(), name: user.name.split(' ')[0] ?? user.name } : null);
-        enter(email);
+        const name = IS_LIVE ? (known?.email === email.trim() ? known.name : '') : userFor(email).name;
+        remember(keep && email.trim() ? { email: email.trim(), name: name.split(' ')[0] ?? name } : null);
+        void enter(email);
       }}
     >
       <SetupField id="email" label="Your email" icon={<Icons.mail />} type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
@@ -197,47 +217,57 @@ export function SignInScreen() {
           </span>
           Remember me
         </label>
-        <button type="button" onClick={() => setForgot(true)}>
+        <button type="button" onClick={forgotPassword}>
           Forgot password?
         </button>
-        <p role="status">{forgot ? 'Demo. Any password works.' : null}</p>
+        <p role="status">{failed ?? forgotText}</p>
       </div>
-      <button type="submit" className="onb-btn">
-        Sign in
+      <button type="submit" className="onb-btn" disabled={busy}>
+        {busy ? 'Signing in…' : 'Sign in'}
       </button>
-      <SocialButtons onPick={() => enter(email)} />
+      {IS_LIVE ? null : <SocialButtons onPick={() => void enter(email)} />}
       <div className="onb-foot">
         <p>
           New here? <Link to="/sign-up">Start free trial</Link>
         </p>
-        <button type="button" className="login-demo" aria-expanded={accountsOpen} aria-controls="demo-accounts" onClick={() => setAccountsOpen(!accountsOpen)}>
-          Demo. Any sign-in works. <span>Sample accounts</span>
-        </button>
-        <Collapse open={accountsOpen} id="demo-accounts">
-          <div className="mock-box" ref={accountsRef}>
-            {MOCK_USERS.map((user) => (
-              <button key={user.id} type="button" className="mock-account" onClick={() => enter(user.email)}>
-                <span>
-                  <span className="body-strong">{ROLE_LABELS[user.role]}</span>
-                  <span className="caption muted">{user.email}</span>
-                </span>
-                <Icons.chevron size={18} />
-              </button>
-            ))}
-          </div>
-        </Collapse>
+        {IS_LIVE ? null : <SampleAccounts open={accountsOpen} onToggle={() => setAccountsOpen(!accountsOpen)} boxRef={accountsRef} onPick={(as) => void enter(as)} />}
       </div>
     </SetupFrame>
   );
 }
 
-type SignUpField = 'name' | 'email' | 'password';
+/** The sample build's accounts, one tap each. */
+function SampleAccounts({ open, onToggle, boxRef, onPick }: { open: boolean; onToggle: () => void; boxRef: RefObject<HTMLDivElement | null>; onPick: (email: string) => void }) {
+  return (
+    <>
+      <button type="button" className="login-demo" aria-expanded={open} aria-controls="demo-accounts" onClick={onToggle}>
+        Demo. Any sign-in works. <span>Sample accounts</span>
+      </button>
+      <Collapse open={open} id="demo-accounts">
+        <div className="mock-box" ref={boxRef}>
+          {MOCK_USERS.map((user) => (
+            <button key={user.id} type="button" className="mock-account" onClick={() => onPick(user.email)}>
+              <span>
+                <span className="body-strong">{ROLE_LABELS[user.role]}</span>
+                <span className="caption muted">{user.email}</span>
+              </span>
+              <Icons.chevron size={18} />
+            </button>
+          ))}
+        </div>
+      </Collapse>
+    </>
+  );
+}
+
+type SignUpField = 'name' | 'salon' | 'email' | 'password';
 
 export function SignUpScreen() {
   const { session, signUp } = useStore();
   const navigate = useNavigate();
-  const [values, setValues] = useState<Record<SignUpField, string>>({ name: '', email: '', password: '' });
+  const [values, setValues] = useState<Record<SignUpField, string>>({ name: '', salon: '', email: '', password: '' });
   const [error, setError] = useState<{ field: SignUpField; text: string } | null>(null);
+  const [busy, setBusy] = useState(false);
   if (session) return <Navigate to="/" replace />;
 
   function fail(field: SignUpField, text: string) {
@@ -245,12 +275,18 @@ export function SignUpScreen() {
     document.getElementById(field)?.focus();
   }
 
-  function submit() {
+  async function submit() {
+    if (busy) return;
     if (!values.name.trim()) return fail('name', 'Enter your name.');
+    // The live API makes the salon with the account. The sample asks for its name during setup.
+    if (IS_LIVE && !values.salon.trim()) return fail('salon', 'Enter your salon’s name.');
     if (!isEmail(values.email)) return fail('email', 'Enter your full email address.');
     if (values.password.length < 8) return fail('password', 'Use at least 8 characters.');
-    if (!signUp(values.name.trim(), values.email)) return fail('email', 'This email already has an account. Sign in instead.');
-    navigate('/setup');
+    setBusy(true);
+    const problem = await signUp(values.name.trim(), values.email, values.password, values.salon.trim());
+    setBusy(false);
+    if (problem) return fail('email', problem);
+    navigate(IS_LIVE ? '/' : '/setup');
   }
 
   const field = (id: SignUpField) => ({
@@ -264,26 +300,28 @@ export function SignUpScreen() {
   });
 
   /** Google and Apple would send these. The sample email is new each time, so it never clashes with an account here. */
-  function submitSample() {
+  async function submitSample() {
     const email = isEmail(values.email) ? values.email : `alex.${Date.now()}@salon.example`;
-    if (!signUp(values.name.trim() || 'Alex Morgan', email)) return fail('email', 'This email already has an account. Sign in instead.');
+    const problem = await signUp(values.name.trim() || 'Alex Morgan', email, values.password, values.salon.trim());
+    if (problem) return fail('email', problem);
     navigate('/setup');
   }
 
   return (
-    <SetupFrame data-dev="entry.sign-up" view="sign-up" className="onb-login" top={<GenieArt />} onBack={() => navigate('/welcome')} title="Create your account" text={`${TRIAL_DAYS} days free. No card needed.`} onSubmit={submit}>
+    <SetupFrame data-dev="entry.sign-up" view="sign-up" className="onb-login" top={<GenieArt />} onBack={() => navigate('/welcome')} title="Create your account" text={`${TRIAL_DAYS} days free. No card needed.`} onSubmit={() => void submit()}>
       <SetupField {...field('name')} label="Your name" icon={<Icons.person />} autoComplete="name" />
+      {IS_LIVE ? <SetupField {...field('salon')} label="Your salon’s name" icon={<Icons.team />} autoComplete="organization" /> : null}
       <SetupField {...field('email')} label="Your email" icon={<Icons.mail />} type="email" autoComplete="email" />
       <SetupField {...field('password')} label="Password, 8+ characters" icon={<Icons.lock />} type="password" autoComplete="new-password" />
-      <button type="submit" className="onb-btn">
-        Continue
+      <button type="submit" className="onb-btn" disabled={busy}>
+        {busy ? 'Creating your account…' : 'Continue'}
       </button>
-      <SocialButtons onPick={submitSample} />
+      {IS_LIVE ? null : <SocialButtons onPick={() => void submitSample()} />}
       <div className="onb-foot">
         <p>
           Already have an account? <Link to="/sign-in">Sign in</Link>
         </p>
-        <p className="login-note">Demo. Google and Apple use sample details.</p>
+        {IS_LIVE ? null : <p className="login-note">Demo. Google and Apple use sample details.</p>}
       </div>
     </SetupFrame>
   );

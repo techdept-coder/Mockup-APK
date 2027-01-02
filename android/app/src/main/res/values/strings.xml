@@ -4,4 +4,6 @@
     <string name="title_activity_main">Spark Pulse Live</string>
     <string name="package_name">com.sparkproglobal.salonpulse.live</string>
     <string name="custom_url_scheme">com.sparkproglobal.salonpulse.live</string>
+    <string name="widget_description">This week\'s revenue, with Call Stella and Text Stella</string>
+    <string name="widget_metric_description">One Pulse number, switched on in Account &gt; Widgets</string>
 </resources>

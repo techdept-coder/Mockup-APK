@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { comparisonWindow, dayPairLabels, formatSpan, labelStep, resolveRange } from '../lib/dates';
 import { formatExpected, formatKpiValue, formatPeriod, formatValue } from '../lib/format';
 import type { ChartGrain } from '../lib/types';
-import { revenueQuestion } from '../mock/stella';
+import { revenueQuestionOn } from '../mock/stella';
 import { useStore } from '../mock/store';
 import { useTween } from '../lib/motion';
 import { AttentionCard } from './Attention';
@@ -175,6 +175,7 @@ export function StellaInsight({ intro = false }: { intro?: boolean }) {
               {formatSpan(start, end)}
               {revenue.previousValue !== null ? <span> · was {comparisonTotal}</span> : null}
               {breakdown.bars.some((bar) => bar.expected) ? <span className="expected-key">Expected</span> : null}
+              {data.note ? <span className="worked-out">{data.note}</span> : null}
             </p>
             {breakdown.grain === 'none' ? (
               <DayPair key={viewKey} bars={bars} currency={data.currency} />
@@ -189,7 +190,9 @@ export function StellaInsight({ intro = false }: { intro?: boolean }) {
               type="button"
               className="btn insight-main"
               aria-label="Ask Stella why"
-              onClick={() => navigate(`/stella?q=${encodeURIComponent(revenueQuestion(data))}`)}
+              onClick={() =>
+                navigate(`/stella?q=${encodeURIComponent(revenueQuestionOn(data, range, compareTo, comparison, breakdown.bars.some((bar) => bar.expected)))}`)
+              }
             >
               <StellaStar tone="light" className="insight-ask-star" />
               Ask Stella

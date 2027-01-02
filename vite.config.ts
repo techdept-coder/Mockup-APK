@@ -6,5 +6,9 @@ export default defineConfig({
   server: {
     port: 5173,
     host: true,
+    // The API sends no CORS headers, so the browser calls this server and it forwards to the API.
+    proxy: {
+      '/api': { target: 'https://pulse-api.sparkprosalon.com', changeOrigin: true },
+    },
   },
 });

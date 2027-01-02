@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { AnalyticsChart } from '../components/AnalyticsChart';
 import { AnalyticsFilters } from '../components/AnalyticsFilters';
 import { BpmTitleRing } from '../components/BpmWidget';
+import { SampleBadge } from '../components/LiveStatus';
 import { Collapse } from '../components/Collapse';
 import { PickPill } from '../components/PickPill';
 import { NoNumbersYet } from '../components/PulseNotices';
@@ -39,7 +40,7 @@ type Split = 'stylists' | 'services';
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 export function TrendsScreen() {
-  const { activeSalon, analytics: view, setAnalytics, analyticsData } = useStore();
+  const { activeSalon, analyticsSalon, analytics: view, setAnalytics, analyticsData } = useStore();
   const { calendarOpen, setCalendarOpen } = useCalendar();
   const [filtering, setFiltering] = useState(false);
   const [breakdownOpen, setBreakdownOpen] = useState(false);
@@ -72,6 +73,7 @@ export function TrendsScreen() {
     <div className="analytics">
       <div className="title bpm-title">
         Analytics
+        <SampleBadge />
         <BpmTitleRing />
       </div>
       <p className="caption muted a-dates" aria-live="polite">
@@ -135,7 +137,7 @@ export function TrendsScreen() {
 
       {filtering ? (
         <AnalyticsFilters
-          team={teamOf(activeSalon)}
+          team={teamOf(analyticsSalon)}
           value={{ stylistId: data.stylist?.id ?? null, service: view.service }}
           onApply={setAnalytics}
           onClose={() => setFiltering(false)}

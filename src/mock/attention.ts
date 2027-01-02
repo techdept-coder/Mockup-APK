@@ -70,13 +70,13 @@ const FEWEST_BILLS = 10;
  * What matters most to a salon besides revenue. Clients coming back leads, since keeping one costs far less than
  * finding one, then the chairs those clients fill, then what each visit is worth.
  */
-const ORDER: KpiKey[] = ['NEW_CLIENT_RETENTION', 'REBOOKING_RATE', 'UTILISATION', 'CANCELLATIONS', 'AVERAGE_TICKET', 'RETAIL_PERCENTAGE', 'NEW_CLIENTS'];
+export const ORDER: KpiKey[] = ['NEW_CLIENT_RETENTION', 'REBOOKING_RATE', 'UTILISATION', 'CANCELLATIONS', 'AVERAGE_TICKET', 'RETAIL_PERCENTAGE', 'NEW_CLIENTS'];
 
 const nameOf = (start: string, end: string) => (start === end ? `${formatDayLabel(start)} ${formatSpan(start, end)}` : formatSpan(start, end));
 
-const isBehind = (kpi: PulseKpi) => kpi.status === 'BELOW' || kpi.status === 'WATCH';
+export const isBehind = (kpi: PulseKpi) => kpi.status === 'BELOW' || kpi.status === 'WATCH';
 
-function directionOf(kpi: PulseKpi): 'better' | 'worse' | 'steady' {
+export function directionOf(kpi: PulseKpi): 'better' | 'worse' | 'steady' {
   const delta = computeDelta(kpi);
   if (!delta || delta.direction === 'flat') return 'steady';
   // One client or cancellation either way is chance.
@@ -84,7 +84,7 @@ function directionOf(kpi: PulseKpi): 'better' | 'worse' | 'steady' {
   return delta.isGood ? 'better' : 'worse';
 }
 
-function lineFor(kpi: PulseKpi, currency: string, against: string, amounts: string | null): AttentionLine {
+export function lineFor(kpi: PulseKpi, currency: string, against: string, amounts: string | null): AttentionLine {
   const direction = directionOf(kpi);
   const value = formatKpiValue(kpi.value, kpi.unit, currency);
   if (direction === 'steady') {
@@ -97,14 +97,14 @@ function lineFor(kpi: PulseKpi, currency: string, against: string, amounts: stri
 }
 
 /** Behind goal and getting worse, then behind and steady, then on goal but slipping. Null when it can wait. */
-function urgencyOf(kpi: PulseKpi): number | null {
+export function urgencyOf(kpi: PulseKpi): number | null {
   const direction = directionOf(kpi);
   if (isBehind(kpi)) return direction === 'worse' ? 0 : direction === 'steady' ? 1 : null;
   return direction === 'worse' ? 2 : null;
 }
 
 /** How much a number improved for its size, so rates, dollars and counts can be put in order. Null when it didn't. */
-function gainOf(kpi: PulseKpi): number | null {
+export function gainOf(kpi: PulseKpi): number | null {
   if (directionOf(kpi) !== 'better' || !kpi.previousValue || kpi.value === null) return null;
   return Math.abs(kpi.value - kpi.previousValue) / kpi.previousValue;
 }

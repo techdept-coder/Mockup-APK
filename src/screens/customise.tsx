@@ -1,16 +1,22 @@
-import { useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 
+import type { Schemas } from '../api/client';
 import { GradientControl } from '../components/GradientControl';
 import { Icons } from '../components/Icons';
+import { MetricTile, TILE_STYLES, TILE_TONES, WidgetStrands } from '../components/MetricTile';
 import { Button, Card, Field, ScreenHeader, SegmentedControl, StatusBadge, UserAvatar } from '../components/ui';
 import { brandVars } from '../lib/brand';
 import { CONTEXT_COUNT, answeredCount } from '../lib/businessContext';
 import { FREQUENCY_LABELS, NOTIFICATION_TYPES, SEND_TIME_LABELS } from '../lib/notifications';
+import { kpiOf } from '../data/api/kpis';
+import { revenueInsight } from '../lib/revenueInsight';
+import { STAR_GOLD, STAR_PATH } from '../lib/stellaHair';
 import { KPI_INFO, KPI_KEYS, KPI_UNITS, LOWER_IS_BETTER } from '../lib/kpis';
 import { fadeThrough } from '../lib/motion';
+import { sparkWidget, type MetricTiles, type TilePeriod, type WidgetSettings } from '../lib/native';
 import { MEMBER_ROLE_LABELS, ROLE_LABELS, canManagePhorest, canReviewReports } from '../lib/roles';
-import type { DashboardPreference, KpiKey, SalonTheme, SendTime, ThemeMode, ThemeTarget } from '../lib/types';
+import type { DashboardPreference, KpiKey, PulseKpi, SalonTheme, SendTime, ThemeMode, ThemeTarget } from '../lib/types';
 import { themeFromColor } from '../lib/sampleBrand';
 import { PRICE, formatTrialEnd, trialOf } from '../lib/trial';
 import { BRAND_PRESETS } from '../mock/fixtures';
@@ -96,6 +102,7 @@ export function CustomiseScreen() {
           <HubRow icon={<Icons.grid />} title="Metrics on screen" subtitle={`${prefs.metrics.length} of ${KPI_KEYS.length} showing`} onClick={() => navigate('/customise/metrics')} tint="var(--accent-fill)" />
           <HubRow icon={<Icons.flag />} title="Weekly goals" subtitle={`${goals.length} salon goals`} onClick={() => navigate('/customise/goals')} tint="var(--gold)" />
           <HubRow icon={<Icons.bell />} title="Notifications" subtitle={alertsOn ? `${alertsOn} of ${NOTIFICATION_TYPES.length} alerts on` : 'All alerts off'} onClick={() => navigate('/customise/notifications')} tint="var(--accent-fill)" />
+          <HubRow icon={<Icons.phone />} title="Widgets" subtitle="Revenue and Stella on your home screen" onClick={() => navigate('/customise/widgets')} tint="var(--accent-fill)" />
           {canReviewReports(session?.user.role ?? null) ? (
             <HubRow icon={<Icons.sparkles />} title="Spark review" subtitle="Salons and reports you look after" onClick={() => navigate('/review')} tint="var(--fuchsia)" />
           ) : null}
@@ -283,6 +290,262 @@ export function NotificationsScreen() {
         />
       </Card>
       <p className="caption muted">Changes save as you make them. This prototype shows alerts in the app only, not on your phone.</p>
+    </div>
+  );
+}
+
+/** The numbers the tiles draw, from what the widget saved. Today's tiles keep the week's trend for their pictures. */
+function tileKpis(tiles: MetricTiles): PulseKpi[] | null {
+  const parse = (json: string | null | undefined): PulseKpi[] | null => {
+    if (!json) return null;
+    try {
+      return (JSON.parse(json) as Schemas['KpiEntryDto'][]).filter((entry) => entry.key in TILE_STYLES).map(kpiOf);
+    } catch {
+      return null;
+    }
+  };
+  const week = parse(tiles.weekKpis);
+  if (tiles.period !== 'TODAY') return week;
+  const today = parse(tiles.todayKpis);
+  return today?.map((kpi) => ({ ...kpi, trend: week?.find((item) => item.key === kpi.key)?.trend ?? [] })) ?? null;
+}
+
+/** "$14,724", as the widget writes it. */
+function widgetAmount(value: number, currency: string): string {
+  return new Intl.NumberFormat('en-US', { style: 'currency', currency, maximumFractionDigits: 0 }).format(value);
+}
+
+/** Stella's gold star, the same shape as on the widget. */
+function StarMark() {
+  return (
+    <svg className="widget-preview-star" viewBox="36.8 38.7 29.4 29.4" aria-hidden>
+      <path d={STAR_PATH} fill={STAR_GOLD[1]} />
+    </svg>
+  );
+}
+
+export function WidgetsScreen() {
+  const navigate = useNavigate();
+  const { pulseDashboard, pulseRange, compareTo } = useStore();
+  const widget = sparkWidget();
+  const [settings, setSettings] = useState<WidgetSettings | null>(null);
+  const [asked, setAsked] = useState(false);
+  const [painting, setPainting] = useState<string | null>(null);
+  const [tiles, setTiles] = useState<MetricTiles | null>(null);
+
+  useEffect(() => {
+    if (!widget) return;
+    let current = true;
+    const check = () => {
+      void widget
+        .getSettings()
+        .then((next) => current && setSettings(next))
+        .catch(() => undefined);
+      void widget
+        .getMetricWidgets()
+        .then((next) => current && setTiles(next))
+        .catch(() => undefined);
+    };
+    check();
+    // Android's "Add to home screen" sheet answers outside the app, so the count is checked while it's open.
+    const timer = window.setInterval(check, 2000);
+    return () => {
+      current = false;
+      window.clearInterval(timer);
+    };
+  }, [widget]);
+
+  // In the app the preview shows what the widget shows. In the browser demo, Pulse's This week stands in.
+  const data = !widget && pulseRange.key === 'THIS_WEEK' && compareTo === 'PREVIOUS' ? pulseDashboard() : null;
+  const revenue = data?.kpis.find((kpi) => kpi.key === 'REVENUE');
+  const pct = revenue?.value != null && revenue.previousValue ? ((revenue.value - revenue.previousValue) / revenue.previousValue) * 100 : null;
+  const preview = settings ?? {
+    amount: revenue?.value != null ? widgetAmount(revenue.value, data?.currency ?? 'USD') : undefined,
+    headline: revenue?.value != null ? undefined : 'Sign in to see revenue',
+    change: pct === null ? null : `${pct < 0 ? '↓' : '↑'} ${Math.abs(pct).toFixed(1)}%`,
+    down: pct !== null && pct < 0,
+    detail: pct === null ? '' : 'vs last week',
+    updated: '',
+    insight: data ? revenueInsight(data.kpis) : null,
+  };
+
+  async function addWidget() {
+    if (!widget) return;
+    const { asked: shown } = await widget.requestPinWidget().catch(() => ({ asked: false }));
+    setAsked(shown);
+  }
+
+  async function toggleNotification() {
+    if (!widget || !settings) return;
+    const { notificationOn } = await widget.setNotificationOn({ on: !settings.notificationOn }).catch(() => ({ notificationOn: settings.notificationOn }));
+    setSettings({ ...settings, notificationOn });
+  }
+
+  const onHome = (settings?.widgets ?? 0) > 0;
+  const pulse = pulseDashboard();
+  // In the app the tiles are drawn from the numbers the widget saved. In the browser demo, Pulse stands in.
+  const saved = tiles ? tileKpis(tiles) : null;
+  const tileData = saved ? { kpis: saved, currency: tiles?.currency ?? 'USD', against: tiles?.period === 'TODAY' ? 'yesterday' : 'last week' } : widget ? null : { kpis: pulse?.kpis ?? [], currency: pulse?.currency ?? 'USD', against: (pulse?.comparisonLabel ?? 'last week').toLowerCase() };
+  const onKeys = new Set(tiles?.metrics.filter((tile) => tile.on).map((tile) => tile.key) ?? KPI_KEYS);
+  const anyOn = (tiles?.metrics ?? []).some((tile) => tile.on);
+  // Before any tile is on, every tile is shown faded, so there's something to choose from.
+  const shownTiles = (tileData?.kpis ?? []).filter((kpi) => !widget || !anyOn || onKeys.has(kpi.key));
+
+  async function toggleTile(key: string, on: boolean) {
+    if (!widget || !tiles) return;
+    setTiles({ ...tiles, metrics: tiles.metrics.map((tile) => (tile.key === key ? { ...tile, on } : tile)) });
+    await widget.setMetricWidget({ key, on }).catch(() => undefined);
+  }
+
+  async function chooseColor(key: string, color: string) {
+    if (!widget || !tiles) return;
+    setTiles({ ...tiles, metrics: tiles.metrics.map((tile) => (tile.key === key ? { ...tile, color } : tile)) });
+    await widget.setTileColor({ key, color }).catch(() => undefined);
+  }
+
+  async function choosePeriod(period: TilePeriod) {
+    if (!widget || !tiles) return;
+    setTiles({ ...tiles, period });
+    await widget.setTilePeriod({ period }).catch(() => undefined);
+  }
+
+  return (
+    <div data-dev="account.widgets">
+      <ScreenHeader title="Widgets" subtitle="Revenue and Stella outside the app" onBack={() => navigate('/customise')} />
+
+      <div className="hero widget-preview" aria-label="Widget preview">
+        <WidgetStrands wide />
+        <div className="row">
+          <span className="caption hero-ink-muted grow">Revenue this week</span>
+          <span className="caption hero-ink-muted">{preview.updated}</span>
+        </div>
+        <div className="widget-preview-amount">
+          {preview.amount ?? <span className="widget-preview-empty">{preview.headline}</span>}
+          {preview.amount && preview.change ? <span className={preview.down ? 'down' : ''}>{preview.change}</span> : null}
+        </div>
+        <div className="caption hero-ink-muted">{preview.detail || '\u00a0'}</div>
+        {preview.insight ? (
+          <div className="widget-preview-insight">
+            <StarMark />
+            <span>{preview.insight}</span>
+          </div>
+        ) : null}
+        <div className="widget-preview-buttons">
+          <span className="widget-preview-btn solid">
+            <Icons.voice size={16} />
+            Call Stella
+          </span>
+          <span className="widget-preview-btn">
+            <Icons.message size={16} />
+            Text Stella
+          </span>
+        </div>
+      </div>
+
+      {widget ? (
+        <Card>
+          <div className="body-strong">Home screen widget</div>
+          <p className="caption muted">
+            {onHome
+              ? 'On your home screen. It updates about every 30 minutes, and whenever you open the app.'
+              : asked
+                ? 'Choose Add on the sheet that opened, or drag the widget where you want it.'
+                : 'Revenue at a glance, with buttons to call or text Stella.'}
+          </p>
+          {settings?.canPin ? (
+            <div style={{ marginTop: 12 }}>
+              <Button variant={onHome ? 'secondary' : 'primary'} label={onHome ? 'Add another' : 'Add to home screen'} onClick={() => void addWidget()} />
+            </div>
+          ) : (
+            <p className="caption muted">Long-press your home screen, tap Widgets, then find Spark Pulse.</p>
+          )}
+          <button type="button" className="switch-row" role="switch" aria-checked={settings?.notificationOn ?? false} disabled={!settings} onClick={() => void toggleNotification()}>
+            <span style={{ textAlign: 'left' }}>
+              <span className="body-strong" style={{ display: 'block' }}>
+                Revenue in notifications
+              </span>
+              <span className="caption muted">A silent notification with the same buttons</span>
+            </span>
+            <span className={`switch ${settings?.notificationOn ? 'on' : ''}`} />
+          </button>
+        </Card>
+      ) : (
+        <p className="caption muted">Available in the Android app.</p>
+      )}
+
+      <div className="overline muted" style={{ margin: '24px 0 4px' }}>
+        NUMBER TILES
+      </div>
+      <p className="caption muted">Switch a number on to add its own tile to your home screen. Switching it off takes the tile away. Tap a colour dot to change a tile's colour.</p>
+      {shownTiles.length ? (
+        <>
+          <div className="metric-tiles">
+            {shownTiles.map((kpi) => (
+              <MetricTile key={kpi.key} kpi={kpi} tone={tiles?.metrics.find((tile) => tile.key === kpi.key)?.color} currency={tileData?.currency ?? 'USD'} against={tileData?.against ?? 'last week'} dim={Boolean(widget) && !anyOn} />
+            ))}
+          </div>
+          <p className="caption muted">{widget ? 'Shown as they look on your home screen right now.' : 'Shown with the numbers on Pulse right now.'}</p>
+        </>
+      ) : null}
+      {widget && tiles ? (
+        <Card>
+          <div className="body-strong">Compare</div>
+          <div style={{ marginTop: 8 }}>
+            <SegmentedControl
+              options={[
+                { value: 'WEEK', label: 'This week vs last' },
+                { value: 'TODAY', label: 'Today vs yesterday' },
+              ]}
+              value={tiles.period}
+              onChange={(period) => void choosePeriod(period)}
+            />
+          </div>
+          {KPI_KEYS.map((key) => {
+            const tile = tiles.metrics.find((item) => item.key === key);
+            const on = tile?.on ?? false;
+            const color = tile?.color ?? TILE_STYLES[key].tone;
+            const swatch = (tone: string, chosen: boolean) => (
+              <button
+                key={tone}
+                type="button"
+                className={`tile-swatch metric-tile tone-${tone} ${chosen ? 'is-chosen' : ''}`}
+                aria-label={TILE_TONES.find((item) => item.key === tone)?.label}
+                aria-pressed={chosen}
+                onClick={() => void chooseColor(key, tone)}
+              />
+            );
+            return (
+              <div key={key}>
+                <div className="tile-row">
+                  <button
+                    type="button"
+                    className={`tile-swatch metric-tile tone-${color}`}
+                    aria-label={`${TILE_STYLES[key].label} colour`}
+                    aria-expanded={painting === key}
+                    onClick={() => setPainting(painting === key ? null : key)}
+                  />
+                  <button type="button" className="switch-row" role="switch" aria-checked={on} onClick={() => void toggleTile(key, !on)}>
+                    <span style={{ textAlign: 'left' }}>
+                      <span className="body-strong" style={{ display: 'block' }}>
+                        {TILE_STYLES[key].label}
+                      </span>
+                      <span className="caption muted">{!on ? 'Off' : tile?.placed ? 'On your home screen' : 'On. Add it from the sheet, or from your widget list'}</span>
+                    </span>
+                    <span className={`switch ${on ? 'on' : ''}`} />
+                  </button>
+                </div>
+                {painting === key ? (
+                  <div className="tile-palette">
+                    <div className="tile-palette-row">{TILE_TONES.filter((tone) => !tone.extra).map((tone) => swatch(tone.key, tone.key === color))}</div>
+                    <span className="caption muted">More colours</span>
+                    <div className="tile-palette-row">{TILE_TONES.filter((tone) => tone.extra).map((tone) => swatch(tone.key, tone.key === color))}</div>
+                  </div>
+                ) : null}
+              </div>
+            );
+          })}
+        </Card>
+      ) : null}
     </div>
   );
 }
